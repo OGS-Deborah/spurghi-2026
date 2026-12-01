@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cigierre — Programmazione Spurghi 2027</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg:#f8f8f8; --surface:#ffffff; --surface2:#f2f4f7; --surface3:#e8eaed;
+  --border:#e0e3e8; --border2:#c8cdd6;
+  --accent:#2563eb; --accent-dim:rgba(37,99,235,0.10);
+  --accent2:#b45309; --violet:#7c3aed;
+  --green:#16a34a; --red:#dc2626; --yellow:#ca8a04; --orange:#ea580c;
+  --text:#1a1a1a; --text-dim:#6b7280; --text-mid:#374151;
+  --deg:#1d4ed8; --condotti:#15803d; --promiscuo:rgba(180,83,9,0.07);
+  --edit-hl:rgba(37,99,235,0.07); --row-hover:rgba(37,99,235,0.04);
+  --dirty:rgba(22,163,74,0.10); --shadow:0 2px 12px rgba(0,0,0,0.12);
+  --linked:rgba(22,163,74,0.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI','Trebuchet MS',sans-serif;
+  display:flex;flex-direction:column;height:100%;overflow:hidden;}
+
+/* LOGIN */
+.login-overlay{position:fixed;inset:0;background:rgba(248,248,248,0.97);z-index:9999;
+  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px);}
+.login-box{background:var(--surface);border:1px solid var(--border2);border-radius:14px;
+  padding:44px 48px;width:100%;max-width:400px;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;gap:22px;animation:fadeUp 0.3s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.login-logo{font-size:11px;font-weight:800;letter-spacing:4px;color:var(--accent);text-align:center;}
+.login-title{font-size:19px;font-weight:700;text-align:center;line-height:1.4;}
+.login-sub{font-size:12px;color:var(--text-dim);text-align:center;line-height:1.7;}
+.login-field{display:flex;flex-direction:column;gap:7px;}
+.login-field label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);}
+.login-input{background:var(--surface2);border:1px solid var(--border2);color:var(--text);
+  font-family:inherit;font-size:15px;padding:11px 15px;border-radius:7px;outline:none;
+  letter-spacing:2px;transition:border-color .15s,box-shadow .15s;}
+.login-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim);}
+.login-input.shake{animation:shake .4s ease;}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.login-err{font-size:11px;color:var(--red);text-align:center;min-height:16px;}
+.btn-login{background:var(--accent);color:#000;font-family:inherit;font-size:13px;font-weight:700;
+  letter-spacing:1px;border:none;border-radius:7px;padding:13px;cursor:pointer;transition:all .15s;}
+.btn-login:hover{background:#6db3ff;}
+.login-skip{font-size:11px;color:var(--text-dim);text-align:center;cursor:pointer;
+  text-decoration:underline;text-underline-offset:3px;}
+.login-skip:hover{color:var(--text-mid);}
+.login-divider{display:flex;align-items:center;gap:12px;}
+.login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.login-divider span{font-size:10px;color:var(--text-dim);letter-spacing:1px;}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;height:48px;
+  display:flex;align-items:center;gap:12px;flex-shrink:0;z-index:200;}
+.hlogo{font-size:11px;font-weight:800;letter-spacing:3px;color:var(--accent);}
+.htitle{font-size:12px;color:var(--text-dim);letter-spacing:1px;}
+.hdiv{width:1px;height:18px;background:var(--border);}
+.hbadge{background:var(--accent);color:#000;font-size:10px;font-weight:700;letter-spacing:2px;padding:2px 8px;border-radius:2px;}
+.mode-badge{font-size:10px;font-weight:700;letter-spacing:1.5px;padding:3px 9px;border-radius:2px;display:none;}
+.mode-badge.visible{display:inline-block;}
+.badge-admin{background:var(--yellow);color:#000;}
+.badge-readonly{color:var(--text-dim);border:1px solid var(--border2);}
+.badge-user{background:var(--orange);color:#000;}
+.header-actions{margin-left:auto;display:flex;gap:8px;align-items:center;}
+.btn{border:none;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600;
+  letter-spacing:1px;border-radius:4px;padding:7px 14px;transition:all .15s;
+  display:flex;align-items:center;gap:5px;}
+.btn:disabled{opacity:.4;cursor:default;}
+.btn-save{background:var(--green);color:#000;}
+.btn-save:not(:disabled):hover{background:#55eea4;}
+.btn-reset{background:var(--surface3);color:var(--text-mid);border:1px solid var(--border2);}
+.btn-reset:hover{background:var(--surface2);color:var(--text);}
+.btn-export{background:var(--surface3);color:var(--accent);border:1px solid var(--border2);}
+.btn-export:hover{background:var(--accent-dim);}
+.btn-refresh{background:var(--surface3);color:var(--text-mid);border:1px solid var(--border2);}
+.btn-refresh:hover{background:var(--surface2);color:var(--text);}
+.btn-refresh.spinning{animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.btn-logout{background:var(--surface3);color:var(--text-dim);border:1px solid var(--border2);font-size:10px;padding:5px 10px;}
+.btn-logout:hover{color:var(--red);border-color:var(--red);}
+.dirty-badge{background:var(--dirty);color:var(--green);font-size:10px;font-weight:700;
+  letter-spacing:1px;padding:3px 9px;border-radius:2px;display:none;}
+.dirty-badge.visible{display:inline-block;}
+.admin-only{display:none;}
+
+/* TAB NAV */
+.tab-nav{background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;overflow-x:auto;padding:0 10px;
+  scrollbar-width:none;flex-shrink:0;z-index:199;}
+.tab-nav::-webkit-scrollbar{display:none;}
+.tab-btn{background:none;border:none;color:var(--text-dim);font-family:inherit;
+  font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
+  padding:13px 13px;cursor:pointer;transition:all .15s;white-space:nowrap;
+  border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab-btn:hover{color:var(--text);background:rgba(255,255,255,.02);}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-btn.flash{animation:tabflash .8s ease;}
+@keyframes tabflash{0%,100%{background:none}40%{background:rgba(61,214,140,0.18)}}
+.tab-sep{width:1px;height:18px;background:var(--border);margin:0 4px;flex-shrink:0;}
+
+/* CONTENT */
+.content{flex:1;overflow:hidden;position:relative;}
+.tab-panel{display:none;height:100%;flex-direction:column;}
+.tab-panel.active{display:flex;}
+
+/* TOOLBAR */
+.panel-toolbar{padding:10px 16px 8px;display:flex;align-items:center;gap:10px;
+  background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0;}
+.search-input{background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  font-family:inherit;font-size:12px;padding:6px 12px;border-radius:4px;width:240px;
+  outline:none;transition:border-color .15s;}
+.search-input:focus{border-color:var(--accent);}
+.search-input::placeholder{color:var(--text-dim);}
+.result-count{font-size:11px;color:var(--text-dim);}
+.btn-addrow{background:var(--surface2);border:1px dashed var(--border2);
+  color:var(--text-mid);font-family:inherit;font-size:11px;font-weight:600;
+  padding:5px 12px;border-radius:4px;cursor:pointer;transition:all .15s;}
+.btn-addrow:hover{background:var(--accent-dim);color:var(--accent);border-color:var(--accent);}
+.sync-legend{margin-left:auto;font-size:10px;color:var(--green);opacity:.7;letter-spacing:.5px;}
+
+/* TABLE */
+.table-wrap{flex:1;overflow:auto;padding:0 16px 20px;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead tr{background:var(--surface2);border-bottom:2px solid var(--accent);
+  position:sticky;top:0;z-index:10;}
+th{padding:10px 10px;text-align:left;font-size:10px;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);white-space:nowrap;}
+th.th-act{width:50px;text-align:center;}
+
+.main-table th:nth-child(1),.main-table td:nth-child(1){width:24%;}
+.main-table th:nth-child(2),.main-table td:nth-child(2){width:13%;}
+.main-table th:nth-child(3),.main-table td:nth-child(3),
+.main-table th:nth-child(4),.main-table td:nth-child(4),
+.main-table th:nth-child(5),.main-table td:nth-child(5),
+.main-table th:nth-child(6),.main-table td:nth-child(6),
+.main-table th:nth-child(7),.main-table td:nth-child(7),
+.main-table th:nth-child(8),.main-table td:nth-child(8){width:7%;}
+.main-table th:nth-child(9),.main-table td:nth-child(9){width:13%;}
+.main-table th:nth-child(10),.main-table td:nth-child(10){width:50px;}
+
+.monthly-table th:nth-child(1),.monthly-table td:nth-child(1){width:17%;}
+.monthly-table th:nth-child(2),.monthly-table td:nth-child(2){width:28%;}
+.monthly-table th:nth-child(3),.monthly-table td:nth-child(3){width:27%;}
+.monthly-table th:nth-child(4),.monthly-table td:nth-child(4){width:24%;}
+.monthly-table th:nth-child(5),.monthly-table td:nth-child(5){width:50px;}
+
+tbody tr{transition:background .1s;}
+tbody tr:hover td{background:var(--row-hover);}
+.row-deg{border-left:2px solid var(--deg);}
+.row-deg td:first-child{color:#1d4ed8;}
+.row-condotti{border-left:2px solid var(--condotti);}
+.row-condotti td:first-child{color:#15803d;}
+.row-promiscuo{background:var(--promiscuo);}
+.row-dirty td{background:var(--dirty)!important;}
+.row-new td{background:rgba(77,159,255,.06)!important;}
+.row-linked td{background:var(--linked)!important;animation:linkedpulse 1.5s ease;}
+@keyframes linkedpulse{0%{background:rgba(61,214,140,.35)}100%{background:var(--linked)}}
+
+tr.row-analisi { display: none; }
+body.mode-admin tr.row-analisi { display: table-row; }
+body.mode-admin tr.row-analisi td { background: rgba(234,88,12,0.08); }
+body.mode-admin tr.row-analisi td:first-child { color: #c2410c; font-style: italic; }
+tr.row-hidden { display: none; }
+
+tr.row-proposto td   { background: #fef9c3 !important; }
+tr.row-proposto td.td-date .cell { color: #854d0e; font-weight: 600; }
+tr.row-confermato td { background: #dcfce7 !important; }
+tr.row-confermato td.td-date .cell { color: #15803d; font-weight: 600; }
+tr.row-annullato td   { background: #fee2e2 !important; }
+tr.row-annullato td.td-date .cell { color: #991b1b; font-weight: 600; }
+
+td{padding:7px 10px;border-bottom:1px solid rgba(42,47,74,.6);vertical-align:top;}
+.cell{outline:none;min-height:20px;white-space:pre-wrap;word-break:break-word;
+  border-radius:3px;padding:2px 4px;transition:background .15s,box-shadow .15s;}
+.cell[contenteditable="true"]:hover{background:var(--edit-hl);}
+.cell[contenteditable="true"]:focus{background:var(--edit-hl);box-shadow:0 0 0 1px var(--accent);}
+.cell[contenteditable="false"]{cursor:default;}
+.cell:empty::before{content:attr(data-ph);color:var(--text-dim);opacity:.3;pointer-events:none;}
+.cell[contenteditable="false"]:empty::before{content:none;}
+
+td.td-for .cell{color:#92400e;font-weight:600;}
+td.td-int .cell{color:#1e40af;font-family:'Courier New',monospace;font-size:11px;font-weight:700;}
+td.td-note .cell{color:#111827;font-size:11px;font-weight:600;}
+td.td-date .cell{color:#1e40af;font-family:'Courier New',monospace;font-size:11px;font-weight:700;}
+td.td-date .cell[contenteditable="true"]:hover{background:rgba(255,159,67,.1);}
+td.td-date .cell[contenteditable="true"]:focus{background:rgba(255,159,67,.1);box-shadow:0 0 0 1px var(--orange);}
+td.td-act{text-align:center;vertical-align:middle;padding:4px;}
+
+.btn-del{background:none;border:none;color:var(--text-dim);font-size:14px;
+  cursor:pointer;padding:3px 6px;border-radius:3px;transition:all .15s;opacity:.4;line-height:1;}
+.btn-del:hover{color:var(--red);opacity:1;background:rgba(255,95,95,.1);}
+
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:8px 0 4px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text-dim);}
+.ldot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface3);border:1px solid var(--border2);
+  color:var(--text);font-size:12px;font-weight:500;padding:10px 18px;border-radius:6px;
+  box-shadow:var(--shadow);transform:translateY(80px);opacity:0;
+  transition:all .25s cubic-bezier(.175,.885,.32,1.275);z-index:999;pointer-events:none;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.green{border-color:var(--green);color:var(--green);}
+.toast.red{border-color:var(--red);color:var(--red);}
+.toast.orange{border-color:var(--orange);color:var(--orange);}
+
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);
+  z-index:500;align-items:center;justify-content:center;}
+.modal-ov.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:10px;
+  padding:26px 30px;max-width:460px;width:94%;box-shadow:var(--shadow);}
+.modal h3{font-size:14px;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.modal p{font-size:12px;color:var(--text-mid);margin-bottom:16px;line-height:1.7;}
+.modal-info{background:var(--surface2);border:1px solid var(--border);border-radius:6px;
+  padding:12px 14px;font-size:12px;margin-bottom:18px;line-height:1.8;}
+.modal-info strong{color:var(--text);}
+.modal-info .tag{background:var(--surface3);color:var(--accent);font-size:10px;
+  padding:1px 7px;border-radius:10px;margin-left:4px;font-weight:600;letter-spacing:.5px;}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+.btn-cancel{background:var(--surface3);color:var(--text-mid);border:1px solid var(--border2);}
+.btn-cancel:hover{background:var(--surface2);color:var(--text);}
+.btn-del-confirm{background:var(--red);color:#fff;}
+.btn-del-confirm:hover{background:#ff7a7a;}
+.btn-ok{background:var(--accent);color:#000;}
+.btn-ok:hover{background:#6db3ff;}
+.btn-green{background:var(--green);color:#000;}
+.btn-green:hover{background:#55eea4;}
+
+.pos-list{display:flex;flex-direction:column;gap:6px;margin-bottom:18px;max-height:180px;overflow-y:auto;}
+.pos-option{background:var(--surface2);border:1px solid var(--border);border-radius:6px;
+  padding:10px 14px;cursor:pointer;font-size:12px;transition:all .15s;
+  display:flex;align-items:center;gap:10px;}
+.pos-option:hover{border-color:var(--accent);background:var(--accent-dim);color:var(--accent);}
+.pos-option.selected{border-color:var(--green);background:rgba(61,214,140,.12);color:var(--green);}
+.pos-option .pos-num{font-size:10px;color:var(--text-dim);min-width:24px;}
+.pos-option .pos-text{flex:1;}
+.pos-option-append{border-style:dashed;color:var(--text-dim);}
+.pos-option-append:hover{color:var(--accent);}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-overlay" id="loginOv">
+  <div class="login-box">
+    <div class="login-logo">CIGIERRE</div>
+    <div class="login-title">Programmazione Spurghi 2027</div>
+    <div class="login-sub">Accedi come <strong>amministratore</strong> per modificare tutti i dati e sincronizzare i mesi,<br>oppure continua come <strong>utente</strong> per modificare interventi, date e note.</div>
+    <div class="login-field">
+      <label>Password amministratore</label>
+      <input type="password" class="login-input" id="pwdInput" placeholder="••••••••" />
+    </div>
+    <div class="login-err" id="loginErr"></div>
+    <button class="btn-login" onclick="doLogin()">🔑 Accedi come Admin</button>
+    <div class="login-divider"><span>oppure</span></div>
+    <div class="login-skip" onclick="closeLoginAsUser()">Continua come Utente (interventi, date e note) →</div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="hlogo">CIGIERRE</div>
+  <div class="hdiv"></div>
+  <div class="htitle">Programmazione Spurghi · 2027</div>
+  <div class="hbadge">DEB-LU</div>
+  <div class="mode-badge badge-admin" id="badgeAdmin">⚙ ADMIN</div>
+  <div class="mode-badge badge-user" id="badgeUser">✏ UTENTE</div>
+  <div class="mode-badge badge-readonly visible" id="badgeRO">👁 SOLA LETTURA</div>
+  <div class="header-actions">
+    <span class="dirty-badge" id="dirtyBadge">● NON SALVATO</span>
+    <button class="btn btn-refresh" id="btnRefresh" onclick="refreshFromCloud()" title="Ricarica i dati dal cloud">🔄 Aggiorna</button>
+    <button class="btn btn-export" onclick="exportExcel()">⬇ Backup Excel</button>
+    <button class="btn btn-reset admin-only" onclick="confirmReset()">↺ Ripristina</button>
+    <button class="btn btn-save" id="btnSave" onclick="saveData()" style="display:none" disabled>💾 Salva</button>
+    <button class="btn btn-logout" id="btnLogout" style="display:none" onclick="doLogout()">Esci</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<nav class="tab-nav">
+  <button class='tab-btn active' data-sheet='SI RICOMINCIA' onclick="showTab('SI RICOMINCIA')">📋 Piano Annuale</button>
+  <div class='tab-sep'></div>
+  <button class='tab-btn' data-sheet='Gennaio' onclick="showTab('Gennaio')">GEN</button>
+  <button class='tab-btn' data-sheet='Febbraio' onclick="showTab('Febbraio')">FEB</button>
+  <button class='tab-btn' data-sheet='Marzo' onclick="showTab('Marzo')">MAR</button>
+  <button class='tab-btn' data-sheet='Aprile' onclick="showTab('Aprile')">APR</button>
+  <button class='tab-btn' data-sheet='Maggio' onclick="showTab('Maggio')">MAG</button>
+  <button class='tab-btn' data-sheet='Giugno' onclick="showTab('Giugno')">GIU</button>
+  <button class='tab-btn' data-sheet='Luglio' onclick="showTab('Luglio')">LUG</button>
+  <button class='tab-btn' data-sheet='Agosto' onclick="showTab('Agosto')">AGO</button>
+  <button class='tab-btn' data-sheet='Settembre' onclick="showTab('Settembre')">SET</button>
+  <button class='tab-btn' data-sheet='Ottobre' onclick="showTab('Ottobre')">OTT</button>
+  <button class='tab-btn' data-sheet='Novembre' onclick="showTab('Novembre')">NOV</button>
+  <button class='tab-btn' data-sheet='Dicembre' onclick="showTab('Dicembre')">DIC</button>
+</nav>
+
+<div class="content">
+  <div id='panel_SI_RICOMINCIA' class='tab-panel active' data-sheet='SI RICOMINCIA'></div>
+  <div id='panel_Gennaio' class='tab-panel ' data-sheet='Gennaio'></div>
+  <div id='panel_Febbraio' class='tab-panel ' data-sheet='Febbraio'></div>
+  <div id='panel_Marzo' class='tab-panel ' data-sheet='Marzo'></div>
+  <div id='panel_Aprile' class='tab-panel ' data-sheet='Aprile'></div>
+  <div id='panel_Maggio' class='tab-panel ' data-sheet='Maggio'></div>
+  <div id='panel_Giugno' class='tab-panel ' data-sheet='Giugno'></div>
+  <div id='panel_Luglio' class='tab-panel ' data-sheet='Luglio'></div>
+  <div id='panel_Agosto' class='tab-panel ' data-sheet='Agosto'></div>
+  <div id='panel_Settembre' class='tab-panel ' data-sheet='Settembre'></div>
+  <div id='panel_Ottobre' class='tab-panel ' data-sheet='Ottobre'></div>
+  <div id='panel_Novembre' class='tab-panel ' data-sheet='Novembre'></div>
+  <div id='panel_Dicembre' class='tab-panel ' data-sheet='Dicembre'></div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-ov" id="modalDel">
+  <div class="modal">
+    <h3>🗑 Elimina riga?</h3>
+    <p id="modalDelMsg"></p>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal('modalDel')">Annulla</button>
+      <button class="btn btn-del-confirm" onclick="confirmDelRow()">Elimina</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-ov" id="modalSync">
+  <div class="modal">
+    <h3>🔗 Sincronizza con il mese?</h3>
+    <p id="syncDesc"></p>
+    <div class="modal-info" id="syncInfo"></div>
+    <div id="syncMonthlyInfo" style="margin-bottom:16px;display:none;">
+      <div style="font-size:11px;color:var(--orange);margin-bottom:8px;font-weight:600;">⚠ Il punto vendita ha già dati nel foglio di destinazione. Come procedere?</div>
+    </div>
+    <div id="syncPosWrap" style="display:none;">
+      <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;letter-spacing:.5px;">DOVE INSERIRLA NEL FOGLIO <span id="syncDestName" style="color:var(--accent);font-weight:700;"></span>?</div>
+      <div class="pos-list" id="posList"></div>
+    </div>
+    <div class="modal-actions" id="syncActions"></div>
+  </div>
+</div>
+
+<div class="modal-ov" id="modalSyncConfirm">
+  <div class="modal">
+    <h3>⚠ Dati esistenti nel mese di destinazione</h3>
+    <p id="syncConfirmMsg"></p>
+    <div class="modal-info" id="syncConfirmInfo"></div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal('modalSyncConfirm')">Annulla spostamento</button>
+      <button class="btn btn-ok" onclick="proceedWithExisting()">Sì, aggiungi comunque</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PWD_HASH    = 'dbdafe0df25ea4143306b71eb3c4962cca6b4b3a484b3480ce8d041f201d3440';
+const STORAGE_KEY = 'cigierre_2027_v5';
+const SESSION_KEY = 'cigierre_mode_2027';
+// Impronta dei dati incorporati (dall'Excel). Cloud e cache locale vengono usati solo se hanno la stessa impronta:
+// così un nuovo Excel non viene mai "coperto" da dati vecchi rimasti sul cloud.
+const DATA_VERSION = '034cae1c7648';
+function isCurrentData(d) { return !!d && typeof d === 'object' && d.__version === DATA_VERSION; }
+
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwDfoL_M850mBfoDxMjC4Olezeo2l2LABsIoQjYv_oW4R5tpfXeaNzGVVB5Fp13g2qSLw/exec';
+
+function cloudLoad() {
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.startsWith('INSERISCI')) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const cbName = '_cb_' + Date.now();
+    const script = document.createElement('script');
+    const timer = setTimeout(() => {
+      delete window[cbName];
+      script.remove();
+      resolve(null);
+    }, 8000);
+    window[cbName] = (json) => {
+      clearTimeout(timer);
+      delete window[cbName];
+      script.remove();
+      if (json && json.ok) {
+        if (json.serverTimestamp) lastServerTimestamp = json.serverTimestamp;
+        resolve(json.data);
+      } else {
+        resolve(null);
+      }
+    };
+    script.src = APPS_SCRIPT_URL + '?action=load&callback=' + cbName;
+    script.onerror = () => { clearTimeout(timer); delete window[cbName]; resolve(null); };
+    document.head.appendChild(script);
+  });
+}
+
+function cloudSave(payload) {
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.startsWith('INSERISCI')) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const iframeName = '_iframe_' + Date.now();
+    const iframe = document.createElement('iframe');
+    iframe.name = iframeName;
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = APPS_SCRIPT_URL;
+    form.target = iframeName;
+    form.style.display = 'none';
+
+    const inputData = document.createElement('input');
+    inputData.type = 'hidden';
+    inputData.name = 'data';
+    inputData.value = JSON.stringify(payload);
+    form.appendChild(inputData);
+
+    const inputAction = document.createElement('input');
+    inputAction.type = 'hidden';
+    inputAction.name = 'action';
+    inputAction.value = 'save';
+    form.appendChild(inputAction);
+
+    document.body.appendChild(form);
+
+    const timer = setTimeout(() => {
+      iframe.remove();
+      form.remove();
+      resolve(true);
+    }, 6000);
+
+    iframe.onload = () => {
+      clearTimeout(timer);
+      iframe.remove();
+      form.remove();
+      resolve(true);
+    };
+    iframe.onerror = () => {
+      clearTimeout(timer);
+      iframe.remove();
+      form.remove();
+      resolve(false);
+    };
+
+    form.submit();
+  });
+}
+
+const ORIGINAL = {"SI RICOMINCIA": [["OWW Affi (VR) PLI + DEG", "ALBA AUTOSPURGHI", "Gennaio", "Luglio", "", "", "", "", ""], ["OWW Altavilla Vicentina (VI) PLI + DEG", "EQUIPE", "Febbraio", "Agosto", "", "", "", "", "Attenzione alla rete da sgnaciare e riagganciare\n a termine servizio per poter far passare i tubi.\nMail 08/05/2025"], ["OWW Ascoli Piceno PLI + DEG", "CAMPANELLI", "Aprile", "Ottobre", "", "", "", "", ""], ["OWW Avezzano PLI + DEG", "BRILL MARSICA", "Febbraio", "Agosto", "", "", "", "", ""], ["OWW Belluno PLI + DEG", "ECOLOGIA LENA", "Febbraio", "Agosto", "", "", "", "", ""], ["OWW Bologna The Space PLI + DEG", "VANTINI", "Maggio", "Novembre", "", "", "", "", ""], ["OWW Bologna Stalingrado PLI + DEG", "VANTINI", "Marzo", "Settembre", "", "", "", "", ""], ["Pizzikotto Bologna PLI + DEG", "VANTINI", "Marzo", "Giugno - PLI", "Settembre", "Dicembre - PLI", "", "", "SOLO AL MATTINO A CAUSA DI LAMENTELE DAL CONDOMINIO"], ["WH Bologna Meraville PLI + DEG", "VANTINI", "Febbraio", "Agosto", "", "", "", "", ""], ["OWW Bussolengo Porte dell'Adige (VR) pulizia condotti (DEG Promiscuo)", "ALBA AUTOSPURGHI", "Aprile", "Ottobre", "", "", "", "", "PROCEDERE sempre dalle ore 7:00 entro le ore 8:30"], ["OWW Cagliari FASS Elmas pulizia condotti (DEG Promiscuo)", "AGUS AMBIENTE", "Maggio", "Novembre", "", "", "", "", ""], ["Pizza Crush Cagliari FASS Elmas pulizia condotti (DEG Promiscuo)", "AGUS AMBIENTE", "Maggio", "Novembre", "", "", "", "", ""], ["Smashie Cagliari FASS Elmas pulizia condotti (DEG Promiscuo)", "AGUS AMBIENTE", "Maggio", "Novembre", "", "", "", "", ""], ["OWW Cagliari Gilla PLI + DEG + Pompe sommerse", "AGUS AMBIENTE", "Febbraio + pompe", "Giugno + pompe", "Ottobre + pompe", "", "", "", "PROCEDERE ORE 08:30"], ["OWW Cagliari Millenium PLI + DEG", "AGUS AMBIENTE", "Febbraio", "Giugno", "Ottobre", "", "", "", ""], ["WH Cagliari Millenium PLI + DEG", "AGUS AMBIENTE", "Febbraio", "Giugno", "Ottobre", "", "", "", ""], ["Smashie Campi Bisenzio pulizia condotti - DEG Promiscuo", "SPURGHI CASENTINESI", "Marzo", "Luglio", "Novembre", "", "", "", "fare il permesso CON PRESIDIO DA USCITA DI SICUREZZA EX LADY RADIO"], ["OWW Carpi PLI + DEG", "VANTINI", "Marzo", "Settembre", "", "", "", "", ""], ["OWW Casalecchio di Reno Aldo Moro PLI + DEG", "VANTINI", "Gennaio", "Luglio", "", "", "", "", ""], ["OWW Casalecchio di Reno C.C. Gran Reno pulizia condotti - PROMISCUO", "VANTINI", "Marzo", "Settembre", "", "", "", "", "procedere sempre al mattino ore 8:00"], ["Pizzikotto Casalecchio PLI + DEG", "VANTINI", "Marzo", "Giugno", "Settembre", "Dicembre", "", "", ""], ["OWW Casamassima PLI + DEG", "EREDI FARINA", "Aprile", "Agosto", "Dicembre", "", "", "", ""], ["OWE Cascina (PI) PLI + DEG", "LA RAPIDA", "Gennaio", "Luglio", "", "", "", "", ""], ["OWW Cassino analisi", "GOM SERVICE", "Analisi: scad. 13.02.2027", "", "", "", "", "", ""], ["OWW Cassino PLI + DEG", "GOM SERVICE", "Febbraio", "Giugno", "Ottobre", "", "", "", ""], ["Pizzikotto Castel Maggiore PLI + DEG", "VANTINI", "Febbraio", "Giugno", "Ottobre", "", "", "", ""], ["OWW Chieti pulizia condotti - DEG. PROMISCUO", "DELECO / F.LLI DE LEONIBUS", "Febbraio", "Giugno", "Ottobre", "", "", "", "LOCALE DEVE AVVISARE SEMPRE IL CC SERVE L'ACCESSO AL LOCALE SOTTO"], ["OWW Conegliano Veneto (TV) PLI + DEG", "PULIESP", "Marzo", "Settembre", "", "", "", "", ""], ["OWW Ferrara PLI + DEG + Pompe sommerse", "BG BIANCHI", "Maggio + pompe", "Novembre + pompe", "", "", "", "", ""], ["Smashie Ferrara pulizia condotti (DEG. PROMISCUO MA DA FARE)", "VOLTAN AUTOESPURGHI", "Marzo", "Settembre", "", "", "", "", ""], ["OWW Firenze S. Donato PLI + DEG", "FIRENZE SPURGHI", "Gennaio", "Maggio", "Settembre", "", "", "", ""], ["OWW Firenze Il Magnifico PLI + DEG + Pompe sommerse", "FIRENZE SPURGHI", "Marzo + pompe", "Settembre + pompe", "", "", "", "", ""], ["Old Wild West Fiume Veneto PLI + DEG", "CF SPURGHI", "Febbraio", "Agosto", "", "", "", "", ""], ["OWW Foggia Grandapulia PLI + DEG", "TURSI", "Gennaio", "Marzo", "Maggio", "Luglio", "Settembre", "Novembre", "Interventi ok ore 07:30"], ["Smashie Foggia PLI (DEG. PROMISCUO)", "TURSI", "Maggio", "Novembre", "", "", "", "", ""], ["OWW + Paprika Foiano Valdichiana Outlet PLI + DEG", "ARNO SPURGHI", "Marzo", "Luglio", "Novembre", "", "", "", ""], ["Smashie Forlì PLI (DEG PROMISCUO)", "VANTINI", "Aprile", "Ottobre", "", "", "", "", ""], ["Old Wild West Forlì Via Ravegnana PLI + DEG", "VANTINI", "Marzo", "Settembre", "", "", "", "", ""], ["OWW Francavilla a mare (CH) PLI + DEG", "DFA", "Marzo", "Luglio", "Novembre", "", "", "", ""], ["OWW Frosinone analisi", "GOM SERVICE", "Analisi: scad. 13.02.2027", "", "", "", "", "", ""], ["OWW Frosinone PLI + DEG", "GOM SERVICE", "Febbraio", "Giugno", "Ottobre", "", "", "", ""], ["OWW Genova Fiumara pulizia condotti - DEG. PROMISCUO", "EDILIGURIA", "Marzo", "Luglio", "Novembre", "", "", "", "Interventi SOLO POMERIGGIO"], ["Pizzikotto Genova Fiumara degrassatore - DEG. PROMISCUO", "EDILIGURIA", "Marzo", "Luglio", "Novembre", "", "", "", ""], ["WH Genova Fiumara pulizia condotti - DEG. PROMISCUO", "EDILIGURIA", "Marzo", "Luglio", "Novembre", "", "", "", "Interventi SOLO POMERIGGIO"], ["OWW Genova Il Mercato pulizia condotti - DEG. PROMISCUO", "EDILIGURIA", "Aprile", "Ottobre", "", "", "", "", "Andare con il mezzo piccolo"], ["OWW Genova Porto Antico analisi", "LABORATORIO", "Scad. 21/04/2027", "", "", "", "", "", ""], ["OWW Genova Porto Antico PLI + DEG", "EDILIGURIA", "Marzo", "Giugno", "Settembre", "Dicembre", "", "", "ATTIVITA' ENTRO LE ORE 08:00"], ["OWW Genova Waterfront PLI + DEG", "EDILIGURIA", "Maggio", "Novembre", "", "", "", "", ""], ["Smashie Genova Waterfront pulizia condotti - PROMISCUO", "EDILIGURIA", "Giugno", "Dicembre", "", "", "", "", ""], ["OWW Imola Selice PLI + DEG", "VANTINI", "Aprile", "Ottobre", "", "", "", "", ""], ["OWW La Spezia Le Terrazze pulizia condotti - DEG. PROMISCUO", "FIORINI - COOP. SERVIZI INERENTI ALL' AGRICOLTURA", "Maggio", "Novembre", "", "", "", "", "INTERVENTI PER FORZA 06:30"], ["OWW L'Aquila SS PLI + DEG", "BRILL MARSICA", "Febbraio", "Giugno", "Ottobre", "", "", "", ""], ["OWW Lecce PLI + DEG", "EREDI FARINA", "Gennaio", "Luglio", "", "", "", "", ""], ["OWW Legnago (VR) PLI + DEG", "ALBA AUTOSPURGHI", "Aprile", "Ottobre", "", "", "", "", ""], ["OWW Limena Breda (PD) PLI + DEG", "PULIESP", "Maggio", "Novembre", "", "", "", "", ""], ["OWW Livorno PLI + DEG", "FIPILI SPURGHI", "Aprile", "Ottobre", "", "", "", "", ""], ["OWW Macerata PLI + DEG", "NICOLAI", "Giugno", "Dicembre", "", "", "", "", ""], ["OWW Marcianise pulizia condotti - (DEG PROMISCUO)", "DITTA NUZZO", "Febbraio", "Maggio", "Agosto", "Novembre", "", "", "COMUNICARE SEMPRE NOMINATIVI DI CHI INTERVENE"], ["Smashie Marcianise pulizia condotti  - PROMISCUO", "DITTA NUZZO", "Giugno", "Dicembre", "", "", "", "", "COMUNICARE SEMPRE NOMINATIVI DI CHI INTERVENE"], ["OWW Marcon (VE) pulizia condotti - DEG. PROMISCUO", "PULIESP", "Gennaio", "Maggio", "Settembre", "", "", "", "NO MC E SABATO. 2026 HANNO LO SCARICO"], ["OWW Mestre Candiani (VE) PLI + DEG", "PULIESP", "Aprile", "Agosto", "Dicembre", "", "", "", ""], ["OWW Modena 2 Est PLI + DEG", "VANTINI", "Marzo", "Settembre", "", "", "", "", ""], ["Pizzikotto Modena Emilia Est PLI + DEG", "VANTINI", "Febbraio", "Agosto", "", "", "", "", ""], ["OWW Monselice Colombo (PD) PLI + DEG", "PULIESP", "Maggio", "Novembre", "", "", "", "", "Richiedere disp. EUGANEA MOTORI. LO FA IL LOCALE MA BISOGNA RICORDARGLIELO. \nPer forza 08:30. \nSEPARATO DA LIMENA!!"], ["OWW Montesilvano (PE) PLI + DEG", "DELECO / F.LLI DE LEONIBUS", "Gennaio", "Aprile", "Luglio", "Ottobre", "", "", ""], ["Old Wild West Nola pulizia condotti - DEG. PROMISCUO", "DITTA NUZZO", "Aprile", "Ottobre", "", "", "", "", "COMUNICARE SEMPRE NOMINATIVI DI CHI INTERVENE"], ["OWW Oderzo Masotti (TV) PLI + DEG", "PULIESP", "Aprile", "Ottobre", "", "", "", "", "DEVONO TOGLIERE I BIDONI\nDELLA SPAZZATURA DAL RETRO"], ["OWW Olbia analisi", "SMERALDA AMBIENTE", "Analisi: scad. 25/08/2027", "", "", "", "", "", ""], ["OWW Olbia PLI + DEG", "SANITA' AMBIENTALE", "Aprile", "Agosto", "Dicembre", "", "", "", ""], ["Smashie Olbia PLI (DEG. PROMISCUO)", "SANITA' AMBIENTALE", "Aprile", "Ottobre", "", "", "", "", ""], ["OWW Oristano analisi", "SMERALDA AMBIENTE", "Analisi: scad. 20/10/2027", "", "", "", "", "", ""], ["OWW Oristano PLI + DEG", "SANITA' AMBIENTALE", "Febbraio", "Giugno", "Ottobre", "", "", "", ""], ["OWW Padova via Venezia pPLI + DEG", "PULIESP", "Marzo", "Giugno", "Settembre", "", "", "", ""], ["Smashie Parma pulizia condotti (DEG. PROMISCUO)", "CONTE SPURGHI", "Marzo", "Settembre", "", "", "", "", ""], ["OWW Perugia Borgonovo PLI + DEG", "ECODINAMICA", "Febbraio", "Giugno", "Ottobre", "", "", "", ""], ["OWE Perugia Gherlinda PLI + DEG", "ECODINAMICA", "Aprile", "Agosto", "Dicembre", "", "", "", ""], ["OWW Pesaro PLI + DEG", "VANTINI", "Marzo", "Settembre", "", "", "", "", ""], ["OWW Pescara Città Sant'Angelo PLI + DEG", "DELECO / F.LLI DEL LEONIBUS", "Aprile", "Ottobre", "", "", "", "", ""], ["OWW Piacenza PLI + DEG", "AUTOSPURGHI VAL D'ARDA", "Febbraio", "Giugno - PLI", "Ottobre", "", "", "", ""], ["Pizzikotto Piacenza PLI + DEG", "AUTOSPURGHI VAL D'ARDA", "Febbraio", "Giugno - PLI", "Ottobre", "", "", "", ""], ["Smashie Pordenone XXX Aprile degrassatore ? Pompe?", "CF SPURGHI", "Giugno", "Dicembre", "", "", "", "", ""], ["WH Portogruaro Adriatico (VE) PLI + DEG", "PULIESP", "Febbraio", "Agosto", "", "", "", "", "METTERE  BIRILLI LA SERA PRIMA, macchine\nPARCHEGGIANO SOPRA BOTOLA\nDAVANTI ALLA PORTA CONTATORI 2A"], ["OWW Pradamano PLI + DEG", "CF SPURGHI", "Marzo", "Luglio", "Novembre", "", "", "", ""], ["OWW Prato pulizia condotti - DEG. PROMISCUO", "SESTO SPURGHI", "", "", "", "", "", "", ""], ["OWW Prato Ultimo passaggio", "SESTO SPURGHI", "In attesa disponibilità da Sesto Spurghi", "", "", "", "", "", ""], ["OWW Quart (AO) PLI + DEG", "MARAZZATO", "Gennaio", "Maggio", "Settembre", "", "", "", ""], ["OWW Reggio Emilia Petali (TCPOS 193) pulizia condotti - PROMISCUO", "VANTINI", "Febbraio", "Agosto", "", "", "", "", ""], ["OWW Reggio Emilia 2 Y. Gagarin PLI + DEG", "VANTINI", "Febbraio", "Giugno", "Ottobre", "", "", "", ""], ["OWW Rimini PLI + DEG", "VANTINI", "Febbraio", "Giugno", "Ottobre", "", "", "", "procedere sempre la mattina. Locale aperto TUTTO il giorno!"], ["PIZ Rovigo PLI + DEG", "BG BIANCHI", "Giugno", "Dicembre", "", "", "", "", ""], ["OWW San Benedetto del Tronto PLI + DEG", "CAMPANELLI", "Febbraio", "Agosto", "", "", "", "", ""], ["OWE San Biagio di Callalta Tiziano (TV) PLI + DEG", "PULIESP", "Febbraio", "Agosto", "", "", "", "", ""], ["Pizzikotto San Giovanni in Persiceto degrassatore", "CONTE SPURGHI", "Aprile", "Ottobre", "", "", "", "", ""], ["OWW Sassari analisi", "SMERALDA AMBIENTE", "Analisi: scad. 20/10/2027", "", "", "", "", "", ""], ["OWW Sassari PLI + DEG + Pompe sommerse", "SANITA' AMBIENTALE", "Febbraio + pompe", "Giugno + pompe", "Ottobre + pompe", "", "", "", "INTERVENTI ORE 09:00 OPPURE ORE 15:30/16!!!"], ["OWW Savignano sul Rubicone PLI + DEG", "VANTINI", "Febbraio", "Giugno", "Ottobre", "", "", "", ""], ["OWW Savona pulizia condotti - DEG. PROMISCUO", "SANGOI", "Marzo", "Settembre", "", "", "", "", ""], ["OWW Schio Industria (VI) PLI + DEG", "EQUIPE", "Maggio", "Novembre", "", "", "", "", ""], ["OWE Sesto Fiorentino (FI) pulizia condotti - DEG. PROMISCUO", "SESTO SPURGHI", "Aprile", "Ottobre", "", "", "", "", ""], ["OWW Sestu PLI + DEG", "AGUS AMBIENTE", "Gennaio", "Marzo - PLI", "Maggio", "Luglio - PLI", "Settembre", "Novembre - PLI", ""], ["OWE Siena Portasiena PLI + DEG", "ARNOSPURGHI", "Gennaio", "Luglio", "", "", "", "", "NB: Procedere sempre alle ore 7:00\nNO MC E SABATO. 2026 HANNO LO SCARICO"], ["OWW Siena Toselli pulizia condotti -  DEG PROMISCUO", "ARNOSPURGHI", "Maggio", "Novembre", "", "", "", "", ""], ["OWW Silea Sile (TV) PLI + DEG", "PULIESP", "Aprile", "Ottobre", "", "", "", "", ""], ["Pizzikotto Tavagnacco PLI + DEG", "CF SPURGHI", "Marzo", "Luglio", "Novembre", "", "", "", ""], ["WH Tavagnacco PLI + DEG", "CF SPURGHI", "Marzo", "Luglio", "Novembre", "", "", "", "La zona bar apre alle 07:00. Fare intervento alle ore 06:30"], ["OWW Terni PLI + DEG", "ECODINAMICA", "Febbraio", "Agosto", "", "", "", "", ""], ["OWW Torri di Quartesolo Borsellino (VI) PLI + DEG", "EQUIPE", "Marzo", "Settembre", "", "", "", "", ""], ["PIZ Trento Le Albere PLI + DEG", "AVIO", "Giugno", "Dicembre", "", "", "", "", ""], ["OWW Trento PLI + DEG", "AVIO", "Febbraio", "Agosto", "", "", "", "", ""], ["OWW Trento Brennero PLI + DEG", "AVIO", "Febbraio", "Agosto", "", "", "", "", "PREFERIRE IL MERCOLEDì CHE HANNO LO SCARICO"], ["OWW Trieste analisi", "ITELYUM", "Analisi: scad. 10.06.2027", "", "", "", "", "", ""], ["OWW Trieste PLI + DEG", "ITELYUM", "Marzo", "Giugno", "Settembre", "Dicembre", "", "", ""], ["OWW Udine sede (via Nazionale, 35) PLI + DEG", "CF SPURGHI", "Marzo", "Luglio", "Novembre", "", "", "", ""], ["OWB Udine Città Fiera pulizia condotti - DEG. PROMISCUO", "CF SPURGHI", "Marzo", "Luglio", "Novembre", "", "", "", "ANDARE separatamente da altri locali"], ["Indiana Highway Station Udine Largo Pecile PLI + DEG", "CF SPURGHI", "Maggio", "Novembre", "", "", "", "", ""], ["Pizza Crush Udine Terminal Nord - DEG. PROMISCUO", "CF SPURGHI", "Maggio", "Novembre", "", "", "", "", ""], ["Shi's Udine viale Ledra PLI + DEG", "CF SPURGHI", "Giugno", "", "", "", "", "", ""], ["Smashie Udine Largo Pecile PLI + DEG", "CF SPURGHI", "Febbraio", "Maggio", "Agosto", "Novembre", "", "", ""], ["WH Udine Città Fiera pulizia condotti - DEG. PROMISCUO", "CF SPURGHI", "Gennaio", "Maggio", "Settembre", "", "", "", "ANDARE separatamente da altri locali"], ["OWW Valmontone analisi", "GOM SERVICE", "Analisi: scad. 13.02.2027", "", "", "", "", "", ""], ["OWW Valmontone PLI + DEG", "GOM SERVICE", "Febbraio + pompe", "Giugno + pompe", "Ottobre + pompe", "", "", "", ""], ["OWW Verona Adigeo pulizia condotti - DEG. PROMISCUO", "ALBA AUTOSPURGHI", "Febbraio", "Giugno", "Ottobre", "", "", "", "N.b. preferire il mercoledì. Hanno lo scarico ore 07:00\nContattare guardia CC: 333 6553 115 prima di iniziare i lavori"], ["PIZ Verona C.so Venezia PLI + DEG", "ALBA AUTOSPURGHI", "Maggio", "Novembre", "", "", "", "", ""], ["AG Verona S. Giovanni Lupatoto (VR) PLI + DEG", "ALBA AUTOSPURGHI", "Marzo", "Luglio", "Novembre", "", "", "", ""], ["OWW Verona S. Giovanni Lupatoto PLI + DEG", "ALBA AUTOSPURGHI", "Aprile", "Ottobre", "", "", "", "", ""], ["Smashie Vicenza Palladio pulizia condotti (DEG. PROMISCUO)", "VOLTAN AUTOESPURGHI", "Marzo", "Settembre", "", "", "", "", ""], ["OWW Villorba (TV) PLI + DEG", "PULIESP", "Febbraio + pompe", "Giugno + pompe", "Ottobre + pompe", "", "", "", ""]], "Gennaio": [["AGUS AMBIENTE", "OWW Sestu degrassatore", "", ""], ["ALBA AUTOSPURGHI", "OWW Affi (VR) degrassatore", "", ""], ["ARNO SPURGHI", "OWE Siena Portasiena degrassatore", "", "NB: Procedere sempre alle ore 7:00\nNO MC E SABATO. 2026 HANNO LO SCARICO"], ["CF SPURGHI", "WH Udine Città Fiera pulizia condotti - DEG. PROMISCUO", "", ""], ["DELECO / F.LLI DE LEONIBUS", "OWW Montesilvano (PE) degrassatore", "", ""], ["EREDI FARINA", "OWW Lecce degrassatore", "", ""], ["FIRENZE SPURGHI", "OWW Firenze S. Donato degrassatore", "", ""], ["LA RAPIDA", "OWE Cascina (PI) degrassatore", "", ""], ["MARAZZATO", "OWW Quart (AO) degrassatore", "", ""], ["PULIESP", "OWW Marcon (VE) pulizia condotti - DEG. PROMISCUO", "", "NO MC E SABATO. HANNO LO SCARICO"], ["TURSI", "OWW Foggia Grandapulia degrassatore", "", "Interventi ok ore 07:30"], ["VANTINI", "OWW Casalecchio di Reno Aldo Moro degrassatore", "", ""]], "Febbraio": [["AGUS AMBIENTE", "OWW Cagliari Gilla degrassatore + POMPE SOMMERSE", "", "PROCEDERE ORE 08:30"], ["AGUS AMBIENTE", "OWW Cagliari Millenium degrassatore", "", ""], ["AGUS AMBIENTE", "WH Cagliari Millenium degrassatore", "", ""], ["ALBA AUTOSPURGHI", "OWW Verona Adigeo pulizia condotti - DEG. PROMISCUO", "", "N.b. preferire il mercoledì. Hanno lo scarico ore 07:00\nContattare guardia CC: 333 6553 115 prima di iniziare i lavori"], ["AUTOSPURGHI VAL D'ARDA", "OWW Piacenza degrassatore", "", ""], ["AUTOSPURGHI VAL D'ARDA", "Pizzikotto Piacenza degrassatore", "", ""], ["AVIO", "OWW Trento degrassatore", "", ""], ["AVIO", "OWW Trento Brennero degrassatore", "", "PREFERIRE IL MERCOLEDì CHE HANNO LO SCARICO"], ["BRILL MARSICA", "OWW L'Aquila SS degrassatore", "", ""], ["BRILL MARSICA", "OWW Avezzano degrassatore", "", ""], ["CAMPANELLI", "OWW San Benedetto del Tronto degrassatore", "", ""], ["CF SPURGHI", "Old Wild West Fiume Veneto degrassatore", "", ""], ["CF SPURGHI", "Smashie Udine Largo Pecile degrassatore", "", "? MERCOLEDì"], ["DELECO / F.LLI DE LEONIBUS", "OWW Chieti pulizia condotti - DEG. PROMISCUO", "", ""], ["ECODINAMICA", "OWW Perugia Borgonovo degrassatore", "", ""], ["ECODINAMICA", "OWW Terni degrassatore", "", ""], ["ECOLOGIA LENA", "OWW Belluno degrassatore", "", ""], ["EQUIPE", "OWW Altavilla Vicentina (VI) degrassatore", "", "Attenzione alla rete da sgnaciare e riagganciare\n a termine servizio per poter far passare i tubi.\nMail 08/05/2025"], ["GOM", "OWW Cassino degrassatore", "", ""], ["GOM", "OWW Frosinone degrassatore", "", ""], ["GOM", "OWW Valmontone degrassatore + POMPE SOMMERSE", "", ""], ["NUZZO", "OWW Marcianise pulizia condotti - (DEG PROMISCUO)", "", "COMUNICARE SEMPRE NOMINATIVI DI CHI INTERVENE"], ["PULIESP", "WH Portogruaro Adriatico (VE) degrassatore", "", "METTERE  BIRILLI LA SERA PRIMA, macchine\nPARCHEGGIANO SOPRA BOTOLA DAVANTI ALLA PORTA CONTATORI 2A"], ["PULIESP", "OWE San Biagio di Callalta Tiziano (TV) degrassatore", "", ""], ["PULIESP", "OWW Villorba (TV) degrassatore + POMPE SOMMERSE", "", ""], ["SANITA' AMBIENTALE", "OWW Oristano degrassatore", "", ""], ["SANITA' AMBIENTALE", "OWW Sassari degrassatore + POMPE SOMMERSE", "", "INTERVENTI ORE 09:00 OPPURE ORE 15:30/16!!!"], ["VANTINI", "WH Bologna Meraville degrassatore", "", ""], ["VANTINI", "Pizzikotto Castel Maggiore degrassatore", "", ""], ["VANTINI", "Pizzikotto Modena Emilia Est degrassatore", "", ""], ["VANTINI", "OWW Reggio Emilia Petali (TCPOS 193) pulizia condotti - PROMISCUO", "", ""], ["VANTINI", "OWW Reggio Emilia 2 Y. Gagarin degrassatore", "", ""], ["VANTINI", "OWW Rimini degrassatore", "", "procedere sempre la mattina. Locale aperto TUTTO il giorno!"], ["VANTINI", "OWW Savignano sul Rubicone degrassatore", "", ""]], "Marzo": [["AGUS AMBIENTE", "OWW Sestu - PER QUESTO INTERVENTO SOLO PLI", "", ""], ["ALBA AUTOSPURGHI", "AG Verona S. Giovanni Lupatoto (VR) degrassatore", "", ""], ["ARNO SPURGHI", "OWW + Paprika Foiano Valdichiana Outlet degrassatore", "", ""], ["CF SPURGHI", "OWW Pradamano degrassatore", "", ""], ["CF SPURGHI", "Pizzikotto Tavagnacco degrassatore", "", ""], ["CF SPURGHI", "WH Tavagnacco degrassatore", "", "La zona bar apre alle 07:00. Fare intervento alle ore 06:30"], ["CF SPURGHI", "OWW Udine sede (via Nazionale, 35) degrassatore", "", ""], ["CF SPURGHI", "OWB Udine Città Fiera pulizia condotti - DEG. PROMISCUO", "", ""], ["CONTE SPURGHI", "Smashie Parma pulizia condotti - DEG. PROMISCUO", "", ""], ["DFA", "OWW Francavilla a mare (CH) degrassatore", "", ""], ["EDILIGURIA", "OWW Genova Fiumara pulizia condotti - DEG. PROMISCUO", "", "Interventi SOLO POMERIGGIO"], ["EDILIGURIA", "Pizzikotto Genova Fiumara degrassatore - DEG. PROMISCUO", "", ""], ["EDILIGURIA", "WH Genova Fiumara pulizia condotti - DEG. PROMISCUO", "", "Interventi SOLO POMERIGGIO"], ["EDILIGURIA", "OWW Genova Porto Antico degrassatore", "", "ATTIVITA' ENTRO LE ORE 08:00"], ["EQUIPE", "OWW Torri di Quartesolo Borsellino (VI) degrassatore", "", ""], ["FIRENZE SPURGHI", "OWW Firenze Il Magnifico degrassatore + POMPE SOMMERSE", "", ""], ["ITELYUM", "OWW Trieste degrassatore", "", ""], ["PULIESP", "OWW Conegliano Veneto (TV) degrassatore", "", ""], ["PULIESP", "OWW Padova via Venezia degrassatore", "", ""], ["SANGOI", "OWW Savona pulizia condotti - DEG. PROMISCUO", "", ""], ["SPURGHI CASENTINESI", "Smashie Campi Bisenzio pulizia condotti - DEG Promiscuo", "", "fare il permesso CON PRESIDIO DA USCITA DI SICUREZZA EX LADY RADIO"], ["TURSI", "OWW Foggia Grandapulia degrassatore", "", "Interventi ok ore 07:30"], ["VANTINI", "OWW Bologna Stalingrado degrassatore", "", ""], ["VANTINI", "Pizzikotto Bologna degrassatore", "", "SOLO AL MATTINO A CAUSA DI LAMENTELE DAL CONDOMINIO"], ["VANTINI", "OWW Carpi degrassatore", "", ""], ["VANTINI", "Pizzikotto Casalecchio degrassatore", "", ""], ["VANTINI", "OWW Modena 2 Est degrassatore", "", ""], ["VANTINI", "OWW Pesaro degrassatore", "", ""], ["VANTINI", "OWW Casalecchio di Reno C.C. Gran Reno pulizia condotti - PROMISCUO", "", "procedere sempre al mattino ore 8:00"], ["VANTINI", "Old Wild West Forlì Via Ravegnana degrassatore", "", ""], ["VOLTAN AUTOESPURGHI", "Smashie Vicenza Palladio degrassatore (?)", "", ""], ["VOLTAN AUTOESPURGHI", "Smashie Ferrara pulizia condotti (DEG. PROMISCUO MA DA FARE)", "", ""]], "Aprile": [["ALBA AUTOSPURGHI", "OWW Bussolengo Porte dell'Adige (VR) pulizia condotti (DEG Promiscuo)", "", "PROCEDERE sempre dalle ore 7:00 entro le ore 8:30"], ["ALBA AUTOSPURGHI", "OWW Legnago (VR) degrassatore", "", ""], ["ALBA AUTOSPURGHI", "OWW Verona S. Giovanni Lupatoto degrassatore", "", ""], ["CAMPANELLI", "OWW Ascoli Piceno degrassatore", "", ""], ["CONTE SPURGHI", "Pizzikotto San Giovanni in Persiceto degrassatore", "", ""], ["DELECO / F.LLI DE LEONIBUS", "OWW Montesilvano (PE) degrassatore", "", ""], ["DELECO / F.LLI DE LEONIBUS", "OWW Pescara Città Sant'Angelo degrassatore", "", ""], ["ECODINAMICA", "OWE Perugia Gherlinda degrassatore", "", ""], ["EREDI FARINA", "OWW Casamassima degrassatore", "", ""], ["FIPILI", "OWW Livorno degrassatore", "", ""], ["NUZZO", "Old Wild West Nola pulizia condotti - DEG. PROMISCUO", "", "COMUNICARE SEMPRE NOMINATIVI DI CHI INTERVENE"], ["PULIESP", "OWW Mestre Candiani (VE) degrassatore", "", ""], ["PULIESP", "OWW Oderzo Masotti (TV) degrassatore", "", "DEVONO TOGLIERE I BIDONI\nDELLA SPAZZATURA DAL RETRO"], ["PULIESP", "OWW Silea Sile (TV) degrassatore", "", ""], ["EDILIGURIA", "OWW Genova Il Mercato pulizia condotti - DEG. PROMISCUO", "", "Andare con il mezzo piccolo"], ["SANITA' AMBIENTALE", "OWW Olbia degrassatore", "", ""], ["SANITA' AMBIENTALE", "Smashie Olbia PLI (DEG. PROMISCUO)", "", ""], ["SESTO SPURGHI", "OWE Sesto Fiorentino (FI) pulizia condotti - DEG. PROMISCUO", "", ""], ["VANTINI", "Smashie Forlì PLI (DEG PROMISCUO)", "", ""], ["VANTINI", "OWW Imola Selice degrassatore", "", ""]], "Maggio": [["AGUS AMBIENTE", "OWW Cagliari FASS Elmas pulizia condotti (DEG Promiscuo)", "", ""], ["AGUS AMBIENTE", "Smashie Cagliari FASS Elmas pulizia condotti (DEG Promiscuo)", "", ""], ["AGUS AMBIENTE", "OWW Sestu degrassatore", "", ""], ["AGUS AMBIENTE", "Pizza Crush Cagliari FASS Elmas pulizia condotti (DEG Promiscuo)", "", ""], ["ALBA AUTOSPURGHI", "PIZ Verona C.so Venezia degrassatore", "", ""], ["ARNO SPURGHI", "OWW Siena Toselli pulizia condotti -  DEG PROMISCUO", "", ""], ["BG BIANCHI", "OWW Ferrara degrassatore + POMPE SOMMERSE", "", ""], ["CF SPURGHI", "Indiana Highway Station Udine Largo Pecile degrassatore", "", ""], ["CF SPURGHI", "Smashie Udine Largo Pecile degrassatore", "", "? MERCOLEDì"], ["CF SPURGHI", "WH Udine Città Fiera pulizia condotti - DEG. PROMISCUO", "", ""], ["CF SPURGHI", "Pizza Crush Udine Terminal Nord - DEG. PROMISCUO", "", ""], ["EDILIGURIA", "OWW Genova Waterfront degrassatore", "", ""], ["EQUIPE", "OWW Schio Industria (VI) degrassatore", "", ""], ["FIORINI - COOP. SERVIZI INERENTI ALL' AGRICOLTURA", "OWW La Spezia Le Terrazze pulizia condotti - DEG. PROMISCUO", "", ""], ["FIRENZE SPURGHI", "OWW Firenze S. Donato degrassatore", "", ""], ["MARAZZATO", "OWW Quart (AO) degrassatore", "", ""], ["NUZZO", "OWW Marcianise pulizia condotti - (DEG PROMISCUO)", "", "COMUNICARE SEMPRE NOMINATIVI DI CHI INTERVENE"], ["PULIESP", "OWW Limena Breda (PD) degrassatore", "", ""], ["PULIESP", "OWW Marcon (VE) pulizia condotti - DEG. PROMISCUO", "", "NO MC E SABATO. HANNO LO SCARICO"], ["PULIESP", "OWW Monselice Colombo (PD) degrassatore", "", "Richiedere disp. EUGANEA MOTORI. LO FA IL LOCALE MA BISOGNA RICORDARGLIELO. \nPer forza 08:30. \nSEPARATO DA LIMENA!!"], ["TURSI", "OWW Foggia Grandapulia degrassatore", "", "Interventi ok ore 07:30"], ["TURSI", "Smashie Foggia (DEG. PROMISCUO)", "", ""], ["VANTINI", "OWW Bologna The Space degrassatore", "", ""]], "Giugno": [["AGUS AMBIENTE", "OWW Cagliari Gilla degrassatore + POMPE SOMMERSE", "", "PROCEDERE ORE 08:30"], ["AGUS AMBIENTE", "OWW Cagliari Millenium degrassatore", "", ""], ["AGUS AMBIENTE", "WH Cagliari Millenium degrassatore", "", ""], ["ALBA AUTOSPURGHI", "OWW Verona Adigeo pulizia condotti - DEG. PROMISCUO", "", "N.b. preferire il mercoledì. Hanno lo scarico ore 07:00\nContattare guardia CC: 333 6553 115 prima di iniziare i lavori"], ["AUTOSPURGHI VAL D'ARDA", "OWW Piacenza - PER QUESTO INTERVENTO SOLO PLI", "", ""], ["AUTOSPURGHI VAL D'ARDA", "Pizzikotto Piacenza - PER QUESTO INTERVENTO SOLO PLI", "", ""], ["AVIO", "PIZ Trento Le Albere degrassatore", "", ""], ["BG BIANCHI", "PIZ Rovigo degrassatore", "", ""], ["BRILL MARSICA", "OWW L'Aquila SS degrassatore", "", ""], ["CF SPURGHI", "Smashie Pordenone XXX Aprile degrassatore ? Pompe?", "", ""], ["CF SPURGHI", "Shi's Udine viale Ledra degrassatore", "", ""], ["DELECO / F.LLI DE LEONIBUS", "OWW Chieti pulizia condotti - DEG. PROMISCUO", "", ""], ["ECODINAMICA", "OWW Perugia Borgonovo degrassatore", "", ""], ["EDILIGURIA", "Smashie Genova Waterfront pulizia condotti - PROMISCUO", "", ""], ["EDILIGURIA", "OWW Genova Porto Antico degrassatore", "", "ATTIVITA' ENTRO LE ORE 08:00"], ["GOM", "OWW Cassino degrassatore", "", ""], ["GOM", "OWW Frosinone degrassatore", "", ""], ["GOM", "OWW Valmontone degrassatore + POMPE SOMMERSE", "", ""], ["ITELYUM", "OWW Trieste degrassatore", "", ""], ["NICOLAI", "OWW Macerata degrassatore", "", ""], ["NUZZO", "Smashie Marcianise pulizia condotti  - PROMISCUO", "", "COMUNICARE SEMPRE NOMINATIVI DI CHI INTERVENE"], ["PULIESP", "OWW Padova via Venezia degrassatore", "", ""], ["PULIESP", "OWW Villorba (TV) degrassatore + POMPE SOMMERSE", "", ""], ["SANITA' AMBIENTALE", "OWW Oristano degrassatore", "", ""], ["SANITA' AMBIENTALE", "OWW Sassari degrassatore + POMPE SOMMERSE", "", "INTERVENTI ORE 09:00 OPPURE ORE 15:30/16!!!"], ["VANTINI", "Pizzikotto Bologna - PER QUESTO INTERVENTO SOLO PLI", "", "SOLO AL MATTINO A CAUSA DI LAMENTELE DAL CONDOMINIO"], ["VANTINI", "Pizzikotto Casalecchio degrassatore", "", ""], ["VANTINI", "Pizzikotto Castel Maggiore degrassatore", "", ""], ["VANTINI", "OWW Reggio Emilia 2 Y. Gagarin degrassatore", "", ""], ["VANTINI", "OWW Rimini degrassatore", "", "procedere sempre la mattina. Locale aperto TUTTO il giorno!"], ["VANTINI", "OWW Savignano sul Rubicone degrassatore", "", ""]], "Luglio": [["AGUS AMBIENTE", "OWW Sestu - PER QUESTO INTERVENTO SOLO PLI", "", ""], ["ALBA AUTOSPURGHI", "OWW Affi (VR) degrassatore", "", ""], ["ALBA AUTOSPURGHI", "AG Verona S. Giovanni Lupatoto (VR) degrassatore", "", ""], ["ARNO SPURGHI", "OWW + Paprika Foiano Valdichiana Outlet degrassatore", "", ""], ["ARNO SPURGHI", "OWE Siena Portasiena degrassatore", "", "NB: Procedere sempre alle ore 7:00\nNO MC E SABATO. 2026 HANNO LO SCARICO"], ["CF SPURGHI", "OWW Pradamano degrassatore", "", ""], ["CF SPURGHI", "Pizzikotto Tavagnacco degrassatore", "", ""], ["CF SPURGHI", "WH Tavagnacco degrassatore", "", "La zona bar apre alle 07:00. Fare intervento alle ore 06:30"], ["CF SPURGHI", "OWW Udine sede (via Nazionale, 35) degrassatore", "", ""], ["CF SPURGHI", "OWB Udine Città Fiera pulizia condotti - DEG. PROMISCUO", "", ""], ["DELECO / F.LLI DE LEONIBUS", "OWW Montesilvano (PE) degrassatore", "", ""], ["DFA", "OWW Francavilla a mare (CH) degrassatore", "", ""], ["EDILIGURIA", "OWW Genova Fiumara pulizia condotti - DEG. PROMISCUO", "", "Interventi SOLO POMERIGGIO"], ["EDILIGURIA", "Pizzikotto Genova Fiumara degrassatore - - DEG. PROMISCUO", "", ""], ["EDILIGURIA", "WH Genova Fiumara pulizia condotti - DEG. PROMISCUO", "", "Interventi SOLO POMERIGGIO"], ["EREDI FARINA", "OWW Lecce degrassatore", "", ""], ["LA RAPIDA", "OWE Cascina (PI) degrassatore", "", ""], ["SPURGHI CASENTINESI", "Smashie Campi Bisenzio pulizia condotti - DEG Promiscuo", "", "fare il permesso CON PRESIDIO DA USCITA DI SICUREZZA EX LADY RADIO"], ["TURSI", "OWW Foggia Grandapulia degrassatore", "", "Interventi ok ore 07:30"], ["VANTINI", "OWW Casalecchio di Reno Aldo Moro degrassatore", "", ""]], "Agosto": [["AVIO", "OWW Trento degrassatore", "", ""], ["AVIO", "OWW Trento Brennero degrassatore", "", "PREFERIRE IL MERCOLEDì CHE HANNO LO SCARICO"], ["BRILL MARSICA", "OWW Avezzano degrassatore", "", ""], ["CAMPANELLI", "OWW San Benedetto del Tronto degrassatore", "", ""], ["CF SPURGHI", "Old Wild West Fiume Veneto degrassatore", "", ""], ["CF SPURGHI", "Smashie Udine Largo Pecile degrassatore", "", "? MERCOLEDì"], ["ECODINAMICA", "OWE Perugia Gherlinda degrassatore", "", ""], ["ECODINAMICA", "OWW Terni degrassatore", "", ""], ["ECOLOGIA LENA", "OWW Belluno degrassatore", "", ""], ["EQUIPE", "OWW Altavilla Vicentina (VI) degrassatore", "", "Attenzione alla rete da sgnaciare e riagganciare\n a termine servizio per poter far passare i tubi.\nMail 08/05/2025"], ["EREDI FARINA", "OWW Casamassima degrassatore", "", ""], ["NUZZO", "OWW Marcianise pulizia condotti - (DEG PROMISCUO)", "", "COMUNICARE SEMPRE NOMINATIVI DI CHI INTERVENE"], ["PULIESP", "OWW Mestre Candiani (VE) degrassatore", "", ""], ["PULIESP", "WH Portogruaro Adriatico (VE) degrassatore", "", "METTERE  BIRILLI LA SERA PRIMA, macchine\nPARCHEGGIANO SOPRA BOTOLA DAVANTI ALLA PORTA CONTATORI 2A"], ["PULIESP", "OWE San Biagio di Callalta Tiziano (TV) degrassatore", "", ""], ["SANITA' AMBIENTALE", "OWW Olbia degrassatore", "", ""], ["VANTINI", "WH Bologna Meraville degrassatore", "", ""], ["VANTINI", "Pizzikotto Modena Emilia Est degrassatore", "", ""], ["VANTINI", "OWW Reggio Emilia Petali (TCPOS 193) pulizia condotti - PROMISCUO", "", ""]], "Settembre": [["AGUS AMBIENTE", "OWW Sestu degrassatore", "", ""], ["CF SPURGHI", "WH Udine Città Fiera pulizia condotti - DEG. PROMISCUO", "", ""], ["CONTE SPURGHI", "Smashie Parma pulizia condotti (DEG. PROMISCUO)", "", ""], ["EDILIGURIA", "OWW Genova Porto Antico degrassatore", "", "ATTIVITA' ENTRO LE ORE 08:00"], ["EQUIPE", "OWW Torri di Quartesolo Borsellino (VI) degrassatore", "", ""], ["FIRENZE SPURGHI", "OWW Firenze S. Donato degrassatore", "", ""], ["FIRENZE SPURGHI", "OWW Firenze Il Magnifico degrassatore + POMPE SOMMERSE", "", ""], ["ITELYUM", "OWW Trieste degrassatore", "", ""], ["MARAZZATO", "OWW Quart (AO) degrassatore", "", ""], ["PULIESP", "OWW Conegliano Veneto (TV) degrassatore", "", ""], ["PULIESP", "OWW Marcon (VE) pulizia condotti - DEG. PROMISCUO", "", "NO MC E SABATO. HANNO LO SCARICO"], ["PULIESP", "OWW Padova via Venezia degrassatore", "", ""], ["SANGOI", "OWW Savona pulizia condotti - DEG. PROMISCUO", "", ""], ["TURSI", "OWW Foggia Grandapulia degrassatore", "", "Interventi ok ore 07:30"], ["VANTINI", "OWW Bologna Stalingrado degrassatore", "", ""], ["VANTINI", "Pizzikotto Bologna degrassatore", "", "SOLO AL MATTINO A CAUSA DI LAMENTELE DAL CONDOMINIO"], ["VANTINI", "OWW Carpi degrassatore", "", ""], ["VANTINI", "Pizzikotto Casalecchio degrassatore", "", ""], ["VANTINI", "OWW Modena 2 Est degrassatore", "", ""], ["VANTINI", "OWW Pesaro degrassatore", "", ""], ["VANTINI", "OWW Casalecchio di Reno C.C. Gran Reno pulizia condotti - PROMISCUO", "", "procedere sempre al mattino ore 8:00"], ["VANTINI", "Old Wild West Forlì Via Ravegnana degrassatore", "", ""], ["VOLTAN AUTOESPURGHI", "Smashie Vicenza Palladio degrassatore (?)", "", ""], ["VOLTAN AUTOESPURGHI", "Smashie Ferrara pulizia condotti (DEG. PROMISCUO MA DA FARE)", "", ""]], "Ottobre": [["AGUS AMBIENTE", "OWW Cagliari Gilla degrassatore + POMPE SOMMERSE", "", "PROCEDERE ORE 08:30"], ["AGUS AMBIENTE", "OWW Cagliari Millenium degrassatore", "", ""], ["AGUS AMBIENTE", "WH Cagliari Millenium degrassatore", "", ""], ["ALBA AUTOSPURGHI", "OWW Bussolengo Porte dell'Adige (VR) pulizia condotti (DEG Promiscuo)", "", "PROCEDERE sempre dalle ore 7:00 entro le ore 8:30"], ["ALBA AUTOSPURGHI", "OWW Legnago (VR) degrassatore", "", ""], ["ALBA AUTOSPURGHI", "OWW Verona Adigeo pulizia condotti - DEG. PROMISCUO", "", "N.b. preferire il mercoledì. Hanno lo scarico ore 07:00\nContattare guardia CC: 333 6553 115 prima di iniziare i lavori"], ["ALBA AUTOSPURGHI", "OWW Verona S. Giovanni Lupatoto degrassatore", "", ""], ["AUTOSPURGHI VAL D'ARDA", "OWW Piacenza degrassatore", "", ""], ["AUTOSPURGHI VAL D'ARDA", "Pizzikotto Piacenza degrassatore", "", ""], ["BRILL MARSICA", "OWW L'Aquila SS degrassatore", "", ""], ["CAMPANELLI", "OWW Ascoli Piceno degrassatore", "", ""], ["CONTE SPURGHI", "Pizzikotto San Giovanni in Persiceto degrassatore", "", ""], ["DELECO / F.LLI DE LEONIBUS", "OWW Chieti pulizia condotti - DEG. PROMISCUO", "", ""], ["DELECO / F.LLI DE LEONIBUS", "OWW Montesilvano (PE) degrassatore", "", ""], ["DELECO / F.LLI DE LEONIBUS", "OWW Pescara Città Sant'Angelo degrassatore", "", ""], ["ECODINAMICA", "OWW Perugia Borgonovo degrassatore", "", ""], ["EDILIGURIA", "OWW Genova Il Mercato pulizia condotti - DEG. PROMISCUO", "", "Andare con il mezzo piccolo"], ["FIPILI", "OWW Livorno degrassatore", "", ""], ["GOM", "OWW Cassino degrassatore", "", ""], ["GOM", "OWW Frosinone degrassatore", "", ""], ["GOM", "OWW Valmontone degrassatore + POMPE SOMMERSE", "", ""], ["NUZZO", "Old Wild West Nola pulizia condotti - DEG. PROMISCUO", "", "COMUNICARE SEMPRE NOMINATIVI DI CHI INTERVENE"], ["PULIESP", "OWW Oderzo Masotti (TV) degrassatore", "", "DEVONO TOGLIERE I BIDONI\nDELLA SPAZZATURA DAL RETRO"], ["PULIESP", "OWW Silea Sile (TV) degrassatore", "", ""], ["PULIESP", "OWW Villorba (TV) degrassatore + POMPE SOMMERSE", "", ""], ["SANITA' AMBIENTALE", "OWW Oristano degrassatore", "", ""], ["SANITA' AMBIENTALE", "OWW Sassari degrassatore + POMPE SOMMERSE", "", "INTERVENTI ORE 09:00 OPPURE ORE 15:30/16!!!"], ["SANITA' AMBIENTALE", "Smashie Olbia PLI (DEG. PROMISCUO)", "", ""], ["SESTO SPURGHI", "OWE Sesto Fiorentino (FI) pulizia condotti - DEG. PROMISCUO", "", ""], ["VANTINI", "Pizzikotto Castel Maggiore degrassatore", "", ""], ["VANTINI", "Smashie Forlì PLI (DEG PROMISCUO)", "", ""], ["VANTINI", "OWW Imola Selice degrassatore", "", ""], ["VANTINI", "OWW Reggio Emilia 2 Y. Gagarin degrassatore", "", ""], ["VANTINI", "OWW Rimini degrassatore", "", "procedere sempre la mattina. Locale aperto TUTTO il giorno!"], ["VANTINI", "OWW Savignano sul Rubicone degrassatore", "", ""]], "Novembre": [["AGUS AMBIENTE", "OWW Cagliari FASS Elmas pulizia condotti (DEG Promiscuo)", "", ""], ["AGUS AMBIENTE", "Smashie Cagliari FASS Elmas pulizia condotti (DEG Promiscuo)", "", ""], ["AGUS AMBIENTE", "OWW Sestu - PER QUESTO INTERVENTO SOLO PLI", "", ""], ["AGUS AMBIENTE", "Pizza Crush Cagliari FASS Elmas pulizia condotti (DEG Promiscuo)", "", ""], ["ALBA AUTOSPURGHI", "PIZ Verona C.so Venezia degrassatore", "", ""], ["ALBA AUTOSPURGHI", "AG Verona S. Giovanni Lupatoto (VR) degrassatore", "", ""], ["ARNO SPURGHI", "OWW + Paprika Foiano Valdichiana Outlet degrassatore", "", ""], ["ARNO SPURGHI", "OWW Siena Toselli pulizia condotti -  DEG PROMISCUO", "", ""], ["BG BIANCHI", "OWW Ferrara degrassatore + POMPE SOMMERSE", "", ""], ["CF SPURGHI", "OWW Pradamano degrassatore", "", ""], ["CF SPURGHI", "Pizzikotto Tavagnacco degrassatore", "", ""], ["CF SPURGHI", "WH Tavagnacco degrassatore", "", "La zona bar apre alle 07:00. Fare intervento alle ore 06:30"], ["CF SPURGHI", "OWW Udine sede (via Nazionale, 35) degrassatore", "", ""], ["CF SPURGHI", "OWB Udine Città Fiera pulizia condotti - DEG. PROMISCUO", "", ""], ["CF SPURGHI", "Indiana Highway Station Udine Largo Pecile degrassatore", "", ""], ["CF SPURGHI", "Smashie Udine Largo Pecile degrassatore", "", "? MERCOLEDì"], ["CF SPURGHI", "Pizza Crush Udine Terminal Nord degrassatore ?", "", ""], ["DFA", "OWW Francavilla a mare (CH) degrassatore", "", ""], ["EDILIGURIA", "OWW Genova Waterfront degrassatore", "", ""], ["EDILIGURIA", "OWW Genova Fiumara pulizia condotti - DEG. PROMISCUO", "", "Interventi SOLO POMERIGGIO"], ["EDILIGURIA", "Pizzikotto Genova Fiumara degrassatore -- DEG. PROMISCUO", "", ""], ["EDILIGURIA", "WH Genova Fiumara pulizia condotti - DEG. PROMISCUO", "", "Interventi SOLO POMERIGGIO"], ["EQUIPE", "OWW Schio Industria (VI) degrassatore", "", ""], ["FIORINI - COOP. SERVIZI INERENTI ALL' AGRICOLTURA", "OWW La Spezia Le Terrazze pulizia condotti - DEG. PROMISCUO", "", ""], ["NUZZO", "OWW Marcianise pulizia condotti - (DEG PROMISCUO)", "", "COMUNICARE SEMPRE NOMINATIVI DI CHI INTERVENE"], ["PULIESP", "OWW Limena Breda (PD) degrassatore", "", ""], ["PULIESP", "OWW Monselice Colombo (PD) degrassatore", "", "Richiedere disp. EUGANEA MOTORI. LO FA IL LOCALE MA BISOGNA RICORDARGLIELO. \nPer forza 08:30. \nSEPARATO DA LIMENA!!"], ["SPURGHI CASENTINESI", "Smashie Campi Bisenzio pulizia condotti - DEG Promiscuo", "", "fare il permesso CON PRESIDIO DA USCITA DI SICUREZZA EX LADY RADIO"], ["TURSI", "OWW Foggia Grandapulia degrassatore", "", "Interventi ok ore 07:30"], ["TURSI", "Smashie Foggia (DEG. PROMISCUO)", "", ""], ["VANTINI", "OWW Bologna The Space degrassatore", "", ""]], "Dicembre": [["AVIO", "PIZ Trento Le Albere degrassatore", "", ""], ["BG BIANCHI", "PIZ Rovigo degrassatore", "", ""], ["CF SPURGHI", "Smashie Pordenone XXX Aprile degrassatore ? Pompe?", "", ""], ["ECODINAMICA", "OWE Perugia Gherlinda degrassatore", "", ""], ["EDILIGURIA", "Smashie Genova Waterfront pulizia condotti - PROMISCUO", "", ""], ["EDILIGURIA", "OWW Genova Porto Antico degrassatore", "", "ATTIVITA' ENTRO LE ORE 08:00"], ["EREDI FARINA", "OWW Casamassima degrassatore", "", ""], ["ITELYUM", "OWW Trieste degrassatore", "", ""], ["NICOLAI", "OWW Macerata degrassatore", "", ""], ["NUZZO", "Smashie Marcianise pulizia condotti  - PROMISCUO", "", "COMUNICARE SEMPRE NOMINATIVI DI CHI INTERVENE"], ["PULIESP", "OWW Mestre Candiani (VE) degrassatore", "", ""], ["SANITA' AMBIENTALE", "OWW Olbia degrassatore", "", ""], ["VANTINI", "Pizzikotto Bologna - PER QUESTO INTERVENTO SOLO PLI", "", "SOLO AL MATTINO A CAUSA DI LAMENTELE DAL CONDOMINIO"], ["VANTINI", "Pizzikotto Casalecchio degrassatore", "", ""]]};
+const SHEETS   = ["SI RICOMINCIA", "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+const MONTHLY  = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+const MAIN_H   = ["PUNTI VENDITA", "FORNITORE", "1\u00b0 Intervento", "2\u00b0 Intervento", "3\u00b0 Intervento", "4\u00b0 Intervento", "5\u00b0 Intervento", "6\u00b0 Intervento", "Note"];
+const MON_H    = ["FORNITORE", "PUNTI VENDITA", "DATE PROPOSTE", "NOTE"];
+const DATE_COL = 2;
+const MONTH_NAMES = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno',
+                     'Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+
+let state   = {};
+let mode    = 'readonly';
+let isDirty = false;
+let currentSheet = 'SI RICOMINCIA';
+let lastServerTimestamp = 0;
+
+let pendingDel  = null;
+let pendingSync = null;
+
+function sortMonthlySheet(sheetName) {
+  if (MONTHLY.includes(sheetName) && state[sheetName]) {
+    state[sheetName].sort((a, b) => {
+      const fA = (a[0] || '').trim().toLowerCase();
+      const fB = (b[0] || '').trim().toLowerCase();
+      if (fA !== fB) return fA.localeCompare(fB, 'it', { sensitivity: 'base' });
+      const pvA = (a[1] || '').trim().toLowerCase();
+      const pvB = (b[1] || '').trim().toLowerCase();
+      return pvA.localeCompare(pvB, 'it', { sensitivity: 'base' });
+    });
+  }
+}
+
+async function sha256(s) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+async function doLogin() {
+  const inp = document.getElementById('pwdInput');
+  const err = document.getElementById('loginErr');
+  if (!inp.value) { err.textContent='Inserisci la password.'; return; }
+  err.textContent='';
+  const h = await sha256(inp.value);
+  if (h === PWD_HASH) {
+    sessionStorage.setItem(SESSION_KEY,'admin');
+    closeLoginOverlay(); applyMode('admin');
+    showToast('✓ Accesso admin effettuato','green');
+  } else {
+    inp.classList.add('shake');
+    err.textContent='Password non corretta.';
+    inp.value='';
+    setTimeout(()=>inp.classList.remove('shake'),500);
+  }
+}
+function closeLoginAsUser() {
+  sessionStorage.setItem(SESSION_KEY,'user');
+  closeLoginOverlay(); applyMode('user');
+  showToast('Modalità utente — interventi, date e note modificabili','orange');
+}
+function closeLoginOverlay() {
+  document.getElementById('loginOv').style.display='none';
+}
+function doLogout() {
+  if (isDirty && !confirm('Hai modifiche non salvate. Uscire?')) return;
+  sessionStorage.removeItem(SESSION_KEY);
+  applyMode('readonly');
+  showToast('Sessione terminata','');
+  document.getElementById('loginOv').style.display='flex';
+  document.getElementById('pwdInput').value='';
+  document.getElementById('loginErr').textContent='';
+}
+
+function applyMode(m) {
+  mode = m;
+  document.body.classList.toggle('mode-admin', m==='admin');
+  document.getElementById('badgeAdmin').className='mode-badge badge-admin'+(m==='admin'?' visible':'');
+  document.getElementById('badgeUser').className ='mode-badge badge-user' +(m==='user'?' visible':'');
+  document.getElementById('badgeRO').className   ='mode-badge badge-readonly'+(m==='readonly'?' visible':'');
+  document.querySelectorAll('.admin-only').forEach(el=>el.style.display=m==='admin'?'flex':'none');
+  document.getElementById('btnSave').style.display=(m!=='readonly')?'':'none';
+  document.getElementById('btnLogout').style.display=(m!=='readonly')?'':'none';
+  SHEETS.forEach(s=>renderPanel(s));
+  showTab(currentSheet);
+}
+
+function cleanPVForMatching(s) {
+  if (!s) return "";
+  let str = String(s).toLowerCase().trim();
+  str = str.replace(/old wild west/g, 'oww')
+           .replace(/old wild eatery/g, 'owe')
+           .replace(/wiener haus/g, 'wh');
+  str = str.replace(/\(.*?\)/g, '');
+  const terms = ['pulizia dei condotti', 'pulizia condotti', 'degrassatore', 'pompe sommerse', 
+                 'pli + deg', 'promiscuo', 'analisi', 'degrassatore ?', 'degrassatore (?)',
+                 'pli', 'deg', 'pompe'];
+  terms.forEach(t => { str = str.replace(t, ' '); });
+  str = str.replace(/[\+\-\?\(\)]/g, ' ');
+  return str.split(/\s+/).filter(Boolean).join(' ');
+}
+
+function isSamePV(pv1, pv2) {
+  if (!pv1 || !pv2) return false;
+  if (normalizeStr(pv1) === normalizeStr(pv2)) return true;
+  const c1 = cleanPVForMatching(pv1);
+  const c2 = cleanPVForMatching(pv2);
+  if (!c1 || !c2) return false;
+  return c1 === c2 || c1.startsWith(c2) || c2.startsWith(c1);
+}
+
+function isStrictSamePV(a, b) {
+  if (!a || !b) return false;
+  if (normalizeStr(a) === normalizeStr(b)) return true;
+  const c1 = cleanPVForMatching(a), c2 = cleanPVForMatching(b);
+  return !!c1 && c1 === c2;
+}
+
+// Riga di `items` che corrisponde meglio a `pv`: prima il nome identico (a meno di "degrassatore", "PLI + DEG", ecc.),
+// solo se non c'è si accetta la corrispondenza per prefisso. Evita di confondere es. "OWW Trento" con "OWW Trento Brennero".
+function findBestPVIndex(items, getPV, pv) {
+  let idx = items.findIndex(it => isStrictSamePV(getPV(it), pv));
+  if (idx < 0) idx = items.findIndex(it => isSamePV(getPV(it), pv));
+  return idx;
+}
+
+// La riga mensile con nome `mPV` appartiene alla voce del Piano `mainPV`?
+function monthlyRowBelongsToMain(mPV, mainPV) {
+  if (isStrictSamePV(mPV, mainPV)) return true;
+  if (!isSamePV(mPV, mainPV)) return false;
+  return !(state['SI RICOMINCIA'] || []).some(r => r[0] && isStrictSamePV(r[0], mPV));
+}
+
+// Nota del Piano per la riga mensile `pv`: se nel Piano c'è la stessa voce usa solo quella; il prefisso è l'ultima risorsa.
+function findNoteForPV(mainRows, pv) {
+  const strict = mainRows.filter(r => r[0] && isStrictSamePV(r[0], pv));
+  if (strict.length) {
+    const withNote = strict.find(r => r[8]);
+    return withNote ? withNote[8] : null;
+  }
+  const loose = mainRows.find(r => r[0] && r[8] && isSamePV(r[0], pv));
+  return loose ? loose[8] : null;
+}
+
+function syncAllNotesFromMain() {
+  const mainRows = state['SI RICOMINCIA'] || [];
+  MONTHLY.forEach(m => {
+    (state[m] || []).forEach(mRow => {
+      const note = findNoteForPV(mainRows, mRow[1]);
+      if (note) mRow[3] = note;
+    });
+  });
+}
+
+async function init() {
+  showToast('⏳ Caricamento dati...', '');
+
+  const cloudRaw  = await cloudLoad();
+  const cloudData = isCurrentData(cloudRaw) ? cloudRaw : null;
+  const cloudStale = !!cloudRaw && !cloudData;   // sul cloud ci sono dati di una versione precedente
+  if (cloudData) {
+    state = cloudData;
+    SHEETS.forEach(s=>{ if(!state[s]) state[s]=deepClone(ORIGINAL[s]); });
+    MONTHLY.forEach(m => sortMonthlySheet(m));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window._myLoadTimestamp = lastServerTimestamp;
+  } else {
+    let local = null;
+    try { local = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch(e) { local = null; }
+    if (isCurrentData(local)) {
+      state = local;
+      SHEETS.forEach(s=>{ if(!state[s]) state[s]=deepClone(ORIGINAL[s]); });
+    } else {
+      state = deepClone(ORIGINAL);
+    }
+    MONTHLY.forEach(m => sortMonthlySheet(m));
+    window._myLoadTimestamp = Date.now();
+  }
+
+  syncAllNotesFromMain();
+
+  const sess = sessionStorage.getItem(SESSION_KEY);
+  if (sess==='admin') { closeLoginOverlay(); applyMode('admin'); }
+  else if (sess==='user') { closeLoginOverlay(); applyMode('user'); }
+  else { applyMode('readonly'); SHEETS.forEach(s=>renderPanel(s)); showTab('SI RICOMINCIA'); }
+
+  if (cloudStale) {
+    // Il cloud ha dati precedenti al nuovo Excel: si parte dai dati nuovi; il primo "Salva" aggiorna il cloud per tutti.
+    if (mode !== 'readonly') markDirty();
+    showToast('ℹ Caricati i dati del nuovo Excel. Premi 💾 Salva per aggiornare il cloud per tutti.', 'orange');
+  }
+}
+function deepClone(x){return JSON.parse(JSON.stringify(x));}
+
+function extractMonth(val) {
+  if (!val) return null;
+  const v = val.trim();
+  for (const m of MONTH_NAMES) {
+    if (v.toLowerCase().startsWith(m.toLowerCase())) return m;
+  }
+  return null;
+}
+
+function renderPanel(sheetName) {
+  const sid=S(sheetName);
+  const el=document.getElementById('panel_'+sid);
+  if(!el) return;
+  const isMain=sheetName==='SI RICOMINCIA';
+  const isMonthly=MONTHLY.includes(sheetName);
+  if(isMonthly) { sortMonthlySheet(sheetName); }
+  const headers=isMain?MAIN_H:MON_H;
+  const rows=state[sheetName]||[];
+  const tClass=isMain?'main-table':'monthly-table';
+  const showAdd=(mode==='admin');
+  const showDateHint=(mode==='user'&&isMonthly);
+
+  let html=`<div class="panel-toolbar">
+    <input type="text" class="search-input" placeholder="🔍 Cerca..."
+      data-sid="${sid}"
+      oninput="filterPanel(this.dataset.sid,this.value)"/>
+    <span class="result-count" id="cnt_${sid}"></span>`;
+  if(showDateHint) html+=`<span style="font-size:10px;color:var(--orange);display:flex;align-items:center;gap:5px;">✏ Puoi modificare <strong>DATE PROPOSTE</strong> e <strong>NOTE</strong></span>`;
+  if(mode==='user'&&isMain) html+=`<span style="font-size:10px;color:var(--orange);display:flex;align-items:center;gap:5px;">✏ Puoi modificare gli <strong>INTERVENTI</strong> e le <strong>NOTE</strong> · 🔗 i mesi si sincronizzano</span>`;
+  if(isMain&&mode==='admin') html+=`<span class="sync-legend">🔗 Le celle mese si sincronizzano con i fogli mensili</span>`;
+  html+=`<button class="btn-addrow" style="display:${showAdd?'flex':'none'}" onclick="addRow('${sheetName}')">＋ Aggiungi riga</button>
+  </div><div class="table-wrap">`;
+
+  if(isMain) html+=`<div class="legend">
+    <div class="legend-item"><div class="ldot" style="background:#3d7fd4"></div>Degrassatore</div>
+    <div class="legend-item"><div class="ldot" style="background:#2ec47a"></div>Pulizia condotti</div>
+    <div class="legend-item"><div class="ldot" style="background:rgba(240,160,80,.5);border:1px solid #f0a050"></div>PROMISCUO</div>
+    ${mode==='admin'?'<div class="legend-item"><div class="ldot" style="background:rgba(230,126,34,0.5);border:1px solid #e67e22"></div>Analisi (solo admin)</div>':''}
+  </div>`;
+
+  html+=`<table class="${tClass}" id="tbl_${sid}"><thead><tr>`;
+  headers.forEach(h=>html+=`<th>${h}</th>`);
+  html+=`<th class="th-act"></th></tr></thead><tbody id="bod_${sid}">`;
+  rows.forEach((row,ri)=>html+=buildRow(sheetName,row,ri,isMain,isMonthly));
+  html+=`</tbody></table></div>`;
+  el.innerHTML=html;
+}
+
+function buildRow(sheetName,row,ri,isMain,isMonthly) {
+  let rc='';
+  if(isMain) {
+    const pv=(row[0]||'').toLowerCase();
+    if(pv.includes('degrassatore')) rc+=' row-deg';
+    if(pv.includes('pulizia condotti')||pv.includes('pulizia dei condotti')) rc+=' row-condotti';
+    if((row[0]||'').toUpperCase().includes('PROMISCUO')) rc+=' row-promiscuo';
+    if(pv.includes('analisi')) rc+=' row-analisi';
+  }
+  if(isMonthly) {
+    const dateVal = (row[2]||'').trim().toUpperCase();
+    if(dateVal.includes('ANNULLATO'))       rc+=' row-annullato';
+    else if(dateVal.includes('PROPOSTO'))   rc+=' row-proposto';
+    else if(dateVal.includes('CONFERMATO')) rc+=' row-confermato';
+  }
+  const cols=isMain?9:4;
+  let h=`<tr class="${rc.trim()}" data-sheet="${sheetName}" data-row="${ri}">`;
+  for(let ci=0;ci<cols;ci++) {
+    const val=row[ci]||'';
+    const isMonthCell=isMain&&ci>=2&&ci<=7;
+    let editable='false';
+    if(mode==='admin') editable='true';
+    else if(mode==='user') {
+      if(isMain && ci>=2 && ci<=8) editable='true';
+      else if(isMonthly && (ci===DATE_COL || ci===3)) editable='true';
+    }
+
+    let tdCls='',cellCls='cell';
+    if(isMain) {
+      if(ci===1) tdCls='td-for';
+      else if(ci>=2&&ci<=7){ tdCls='td-int'; if(isMonthCell) cellCls+=' month-cell'; }
+      else if(ci===8) tdCls='td-note';
+    } else {
+      if(ci===0) tdCls='td-for';
+      else if(ci===2) tdCls='td-date';
+      else if(ci===3) tdCls='td-note';
+    }
+    const ph=isMain
+      ?['Punto vendita','Fornitore','Mese','Mese','Mese','Mese','Mese','Mese','Note'][ci]
+      :['Fornitore','Punto vendita','Data proposta','Note'][ci];
+
+    const prevAttr=isMonthCell?`data-prev="${esc(val)}"  data-ri="${ri}" data-ci="${ci}"` :'';
+    h+=`<td class="${tdCls}"><div class="${cellCls}" contenteditable="${editable}"
+      data-sheet="${sheetName}" data-row="${ri}" data-col="${ci}" data-ph="${ph}" ${prevAttr}
+      oninput="onInput(this)" onblur="onBlur(this)">${esc(val)}</div></td>`;
+  }
+  const delVis=(mode==='admin')?'':'none';
+  h+=`<td class="td-act"><button class="btn-del" style="display:${delVis}"
+    onclick="reqDel('${sheetName}',${ri},this)">✕</button></td>`;
+  return h+`</tr>`;
+}
+
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/\n/g,'<br>');
+}
+function S(n){return n.replace(/[ \-·]/g,'_');}
+function readCell(el){
+  return el.innerHTML.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'')
+    .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+    .replace(/&quot;/g,'"').replace(/&nbsp;/g,' ').trim();
+}
+
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  const sid=S(name);
+  document.getElementById('panel_'+sid)?.classList.add('active');
+  document.querySelector(`[data-sheet="${name}"]`)?.classList.add('active');
+  currentSheet=name;
+  const inp=document.querySelector('#panel_'+sid+' .search-input');
+  if(inp){inp.value='';filterPanel(sid,'');}
+}
+
+function updateRowStatus(tr, val) {
+  tr.classList.remove('row-proposto', 'row-confermato', 'row-annullato');
+  const v = val.trim().toUpperCase();
+  if (v.includes('ANNULLATO'))       tr.classList.add('row-annullato');
+  else if (v.includes('PROPOSTO'))   tr.classList.add('row-proposto');
+  else if (v.includes('CONFERMATO')) tr.classList.add('row-confermato');
+}
+
+function onInput(el) {
+  markDirty();
+  const tr = el.closest('tr');
+  tr?.classList.add('row-dirty');
+  if (tr && el.dataset.col === '2' && el.dataset.sheet !== 'SI RICOMINCIA') {
+    updateRowStatus(tr, el.innerText || el.textContent || '');
+  }
+}
+
+function onBlur(el) {
+  const sheet=el.dataset.sheet, ri=+el.dataset.row, ci=+el.dataset.col;
+  const val=readCell(el);
+  if(state[sheet]?.[ri]) state[sheet][ri][ci]=val;
+  if(ci===2 && sheet!=='SI RICOMINCIA') {
+    updateRowStatus(el.closest('tr'), val);
+  }
+  if(sheet==='SI RICOMINCIA') {
+    updateRC(el.closest('tr'),state[sheet][ri]);
+
+    if(ci===8) {
+      const mainPV = state['SI RICOMINCIA'][ri][0];
+      MONTHLY.forEach(m => {
+        let updated = false;
+        (state[m] || []).forEach(mRow => {
+          if(monthlyRowBelongsToMain(mRow[1], mainPV)) {
+            mRow[3] = val;
+            updated = true;
+          }
+        });
+        if(updated) renderPanel(m);
+      });
+      markDirty();
+    }
+
+    if((mode==='admin'||mode==='user') && ci>=2 && ci<=7) {
+      const prevVal=(el.dataset.prev||'').replace(/<br>/g,'\n').replace(/&amp;/g,'&')
+        .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"');
+      const oldMonth=extractMonth(prevVal);
+      const newMonth=extractMonth(val);
+      if(oldMonth !== newMonth) {
+        el.setAttribute('data-prev', esc(val));
+        triggerSyncFlow(ri, ci, oldMonth, newMonth, prevVal, val);
+        return;
+      }
+      el.setAttribute('data-prev', esc(val));
+    }
+  }
+}
+
+function updateRC(tr,row) {
+  tr.className=tr.className.replace(/row-deg|row-condotti|row-promiscuo/g,'').trim();
+  const pv=(row[0]||'').toLowerCase();
+  if(pv.includes('degrassatore')) tr.classList.add('row-deg');
+  if(pv.includes('pulizia condotti')||pv.includes('pulizia dei condotti')) tr.classList.add('row-condotti');
+  if((row[0]||'').toUpperCase().includes('PROMISCUO')) tr.classList.add('row-promiscuo');
+}
+
+function triggerSyncFlow(ri, ci, oldMonth, newMonth, oldVal, newVal) {
+  const mainRow = state['SI RICOMINCIA'][ri];
+  const puntoVendita = mainRow[0]||'';
+  const fornitore    = mainRow[1]||'';
+
+  let sourceMonthRow = null;
+  let sourceMonthIdx = -1;
+  if(oldMonth) {
+    const mRows = state[oldMonth]||[];
+    const srcIdx = findBestPVIndex(mRows, r => r[1], puntoVendita);
+    if(srcIdx >= 0) {
+      sourceMonthRow = mRows[srcIdx];
+      sourceMonthIdx = srcIdx;
+    }
+  }
+
+  let existsInDest = false;
+  let existingDestRow = null;
+  if(newMonth) {
+    const dRows = state[newMonth]||[];
+    const dstIdx = findBestPVIndex(dRows, r => r[1], puntoVendita);
+    if(dstIdx >= 0) { existsInDest=true; existingDestRow=dRows[dstIdx]; }
+  }
+
+  pendingSync = {ri, ci, oldMonth, newMonth, oldVal, newVal,
+                  puntoVendita, fornitore,
+                  sourceMonthRow, sourceMonthIdx,
+                  existsInDest, existingDestRow,
+                  selectedPos: null};
+
+  const descEl=document.getElementById('syncDesc');
+  const infoEl=document.getElementById('syncInfo');
+
+  let fromPart = oldMonth
+    ? `<strong>${esc(puntoVendita)}</strong> verrà rimosso dal foglio <span class="tag">${oldMonth}</span>`
+    : `<strong>${esc(puntoVendita)}</strong> non era assegnato a nessun mese`;
+  let toPart = newMonth
+    ? ` e aggiunto al foglio <span class="tag">${newMonth}</span>.`
+    : `. La cella è stata svuotata o impostata su un valore non riconoscibile come mese — nessun foglio mensile verrà modificato.`;
+
+  descEl.innerHTML = fromPart + toPart;
+
+  infoEl.innerHTML = `<strong>Punto vendita:</strong> ${esc(puntoVendita)}<br>
+    <strong>Fornitore:</strong> ${esc(fornitore)}<br>
+    <strong>Cella:</strong> "${esc(oldVal)||'—'}" → "${esc(newVal)}"`;
+
+  const syncMonthlyInfo=document.getElementById('syncMonthlyInfo');
+  const syncPosWrap=document.getElementById('syncPosWrap');
+  const syncActions=document.getElementById('syncActions');
+
+  if(!newMonth) {
+    syncMonthlyInfo.style.display='none';
+    syncPosWrap.style.display='none';
+    if(oldMonth&&sourceMonthRow) {
+      syncActions.innerHTML=`
+        <button class="btn btn-cancel" onclick="cancelSync()">Annulla modifica</button>
+        <button class="btn btn-ok" onclick="doSync(null)">Sì, rimuovi da ${oldMonth}</button>`;
+    } else {
+      syncActions.innerHTML=`<button class="btn btn-ok" onclick="cancelSync()">OK, capito</button>`;
+    }
+    document.getElementById('modalSync').classList.add('open');
+    return;
+  }
+
+  syncMonthlyInfo.style.display='none';
+  syncPosWrap.style.display='block';
+  document.getElementById('syncDestName').textContent=newMonth;
+
+  sortMonthlySheet(newMonth);
+  const destRows=state[newMonth]||[];
+  const posListEl=document.getElementById('posList');
+  let posHtml='';
+  for(let i=0;i<destRows.length;i++) {
+    const dr=destRows[i];
+    posHtml+=`<div class="pos-option" onclick="selectPos(${i})" data-pos="${i}">
+      <span class="pos-num">#${i+1}</span>
+      <span class="pos-text"><strong>${esc(dr[0])}</strong> — ${esc(dr[1])}</span>
+    </div>`;
+  }
+  posHtml+=`<div class="pos-option pos-option-append" onclick="selectPos(${destRows.length})" data-pos="${destRows.length}">
+    <span class="pos-num">＋</span>
+    <span class="pos-text">Aggiungi in fondo (verrà poi ordinata alfabeticamente per Fornitore)</span>
+  </div>`;
+  posListEl.innerHTML=posHtml;
+
+  if(existsInDest) {
+    syncMonthlyInfo.style.display='block';
+  }
+
+  syncActions.innerHTML=`
+    <button class="btn btn-cancel" onclick="cancelSync()">Annulla modifica</button>
+    <button class="btn btn-green" id="btnConfirmSync" onclick="confirmSyncWithPos()" disabled>
+      ✓ Conferma spostamento</button>`;
+
+  document.getElementById('modalSync').classList.add('open');
+}
+
+function selectPos(pos) {
+  pendingSync.selectedPos=pos;
+  document.querySelectorAll('.pos-option').forEach(el=>el.classList.remove('selected'));
+  document.querySelector(`.pos-option[data-pos="${pos}"]`)?.classList.add('selected');
+  document.getElementById('btnConfirmSync').disabled=false;
+}
+
+function confirmSyncWithPos() {
+  if(pendingSync.selectedPos===null) return;
+  if(pendingSync.existsInDest) {
+    const msg=`Il punto vendita <strong>${esc(pendingSync.puntoVendita)}</strong> è già presente nel foglio <strong>${pendingSync.newMonth}</strong>.<br><br>Vuoi aggiungerlo comunque (come riga duplicata)?`;
+    document.getElementById('syncConfirmMsg').innerHTML=msg;
+    const er=pendingSync.existingDestRow||[];
+    document.getElementById('syncConfirmInfo').innerHTML=
+      `Riga esistente → Fornitore: <strong>${esc(er[0])}</strong> | Date: <strong>${esc(er[2])}</strong>`;
+    closeModal('modalSync');
+    document.getElementById('modalSyncConfirm').classList.add('open');
+  } else {
+    closeModal('modalSync');
+    doSync(pendingSync.selectedPos);
+  }
+}
+
+function proceedWithExisting() {
+  closeModal('modalSyncConfirm');
+  doSync(pendingSync.selectedPos);
+}
+
+function doSync(insertPos) {
+  if(!pendingSync) return;
+  const {ri,oldMonth,newMonth,sourceMonthIdx,puntoVendita,fornitore,sourceMonthRow} = pendingSync;
+
+  if(oldMonth && sourceMonthIdx>=0) {
+    state[oldMonth].splice(sourceMonthIdx,1);
+    sortMonthlySheet(oldMonth);
+    renderPanel(oldMonth);
+    flashTab(oldMonth);
+  }
+
+  if(newMonth) {
+    const mainNote = state['SI RICOMINCIA'][ri]?.[8] || '';
+    const noteToUse = (sourceMonthRow && sourceMonthRow[3]) ? sourceMonthRow[3] : mainNote;
+
+    const newName = (sourceMonthRow && sourceMonthRow[1]) ? sourceMonthRow[1] : puntoVendita;
+    const newRow=[fornitore, newName,
+      (sourceMonthRow&&sourceMonthRow[2])||'',
+      noteToUse];
+    const destRows=state[newMonth];
+    if(insertPos!==null && insertPos<destRows.length) {
+      destRows.splice(insertPos,0,newRow);
+    } else {
+      destRows.push(newRow);
+    }
+    sortMonthlySheet(newMonth);
+    renderPanel(newMonth);
+    flashTab(newMonth);
+    setTimeout(()=>{
+      const sid=S(newMonth);
+      const tbody=document.getElementById('bod_'+sid);
+      if(tbody) {
+        const trs=Array.from(tbody.querySelectorAll('tr'));
+        const foundIdx=state[newMonth].indexOf(newRow);
+        if(foundIdx>=0 && trs[foundIdx]) {
+          trs[foundIdx].classList.add('row-linked');
+          setTimeout(()=>trs[foundIdx].classList.remove('row-linked'),3000);
+        }
+      }
+    },100);
+  }
+
+  markDirty();
+  const fromTo=[(oldMonth||'—'),(newMonth||'—')].join(' → ');
+  showToast(`🔗 Sincronizzato: ${fromTo}`,'green');
+  pendingSync=null;
+}
+
+function cancelSync() {
+  if(pendingSync) {
+    const {ri,ci,oldVal} = pendingSync;
+    state['SI RICOMINCIA'][ri][ci] = oldVal;
+    renderPanel('SI RICOMINCIA');
+    showTab('SI RICOMINCIA');
+  }
+  closeModal('modalSync');
+  closeModal('modalSyncConfirm');
+  pendingSync=null;
+  showToast('Modifica annullata','orange');
+}
+
+function normalizeStr(s) {
+  return (s||'').trim().toLowerCase().replace(/\s+/g,' ');
+}
+
+function flashTab(sheetName) {
+  const btn=document.querySelector(`[data-sheet="${sheetName}"]`);
+  if(btn){ btn.classList.remove('flash'); void btn.offsetWidth; btn.classList.add('flash'); }
+}
+
+function addRow(name) {
+  if(mode!=='admin') return;
+  const isMain=name==='SI RICOMINCIA';
+  const cols=isMain?9:4;
+  const nr=Array(cols).fill('');
+  state[name].push(nr);
+  if(!isMain) sortMonthlySheet(name);
+  renderPanel(name);
+  markDirty();
+  showToast('Riga aggiunta','green');
+}
+
+function reqDel(name,ri,btn) {
+  if(mode!=='admin') return;
+  const tr=btn.closest('tr');
+  const label=tr.querySelector('.cell')?.textContent.trim().slice(0,60)||'riga vuota';
+  document.getElementById('modalDelMsg').innerHTML=`Eliminare "<strong>${esc(label)}</strong>"?`;
+  pendingDel={name,ri,tr};
+  document.getElementById('modalDel').classList.add('open');
+}
+function confirmDelRow() {
+  if(!pendingDel||mode!=='admin') return;
+  const {name,ri,tr}=pendingDel;
+  state[name].splice(ri,1);
+  tr.remove();
+  const sid=S(name);
+  document.querySelectorAll('#bod_'+sid+' tr').forEach((r,i)=>{
+    r.setAttribute('data-row',i);
+    r.querySelectorAll('[data-row]').forEach(e=>e.setAttribute('data-row',i));
+  });
+  markDirty(); closeModal('modalDel');
+  showToast('Riga eliminata','green');
+  pendingDel=null;
+}
+
+function closeModal(id) {
+  document.getElementById(id)?.classList.remove('open');
+}
+document.querySelectorAll('.modal-ov').forEach(ov=>{
+  ov.addEventListener('click',function(e){if(e.target===this)closeModal(this.id);});
+});
+
+function filterPanel(sid, q) {
+  const tbody = document.getElementById('bod_'+sid);
+  if (!tbody) return;
+  const lq = q.toLowerCase().trim();
+  let vis = 0;
+  Array.from(tbody.querySelectorAll('tr')).forEach(tr => {
+    if (tr.classList.contains('row-analisi') && mode !== 'admin') return;
+    const text = Array.from(tr.querySelectorAll('td')).map(td => {
+      const cell = td.querySelector('.cell');
+      if (cell) return cell.innerText || cell.textContent || '';
+      return td.textContent || '';
+    }).join(' ').toLowerCase();
+    if (!lq || text.includes(lq)) {
+      tr.classList.remove('row-hidden'); vis++;
+    } else {
+      tr.classList.add('row-hidden');
+    }
+  });
+  const ce = document.getElementById('cnt_'+sid);
+  if (ce) ce.textContent = lq ? vis + ' risultati' : '';
+}
+
+// Salva sul cloud e poi RILEGGE per controllare che i dati siano arrivati davvero (prima si fidava e basta).
+const SAVE_VERIFY_WAITS = [900, 2500, 5000];   // attese (ms) tra un controllo e il successivo
+async function saveToCloudVerified() {
+  const saveId = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+  state.__version = DATA_VERSION;
+  state.__saveId  = saveId;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* memoria piena: si procede col cloud */ }
+  if (!(await cloudSave(state))) return false;
+  for (const wait of SAVE_VERIFY_WAITS) {
+    await new Promise(r => setTimeout(r, wait));
+    const fresh = await cloudLoad();
+    if (fresh && fresh.__saveId === saveId) return true;
+  }
+  return false;
+}
+
+const SAVE_FAILED_MSG =
+  '⚠ ATTENZIONE: il salvataggio NON è arrivato sul cloud.\n\n' +
+  'Le modifiche sono ancora in questa pagina (e salvate su questo computer), ma i colleghi NON le vedono.\n\n' +
+  'Non chiudere la pagina: premi di nuovo 💾 Salva. Se succede ancora, controlla la connessione o lo script Google.';
+
+async function saveData() {
+  if(mode==='readonly') return;
+  document.querySelectorAll('.cell').forEach(el=>{if(document.activeElement===el)el.blur();});
+  await new Promise(r=>setTimeout(r,60));
+
+  const btn = document.getElementById('btnSave');
+  btn.disabled = true;
+  btn.textContent = '⏳ Controllo modifiche...';
+
+  MONTHLY.forEach(m => sortMonthlySheet(m));
+
+  const currentWorkingTimestamp = window._myLoadTimestamp || 0;
+  const freshData = await cloudLoad();
+
+  if (freshData && lastServerTimestamp > 0 && currentWorkingTimestamp > 0 && (lastServerTimestamp - currentWorkingTimestamp) > 3000) {
+    const override = confirm(
+      "⚠ ATTENZIONE: Un collega ha salvato delle modifiche mentre avevi la pagina aperta!\n\n" +
+      "Se procedi, le sue modifiche potrebbero essere sovrascritte.\n\n" +
+      "• Clicca 'ANNULLA' per non salvare e poi premi '🔄 Aggiorna' per vedere le sue modifiche.\n" +
+      "• Clicca 'OK' solo se vuoi forzare la sovrascrittura."
+    );
+    if (!override) {
+      btn.disabled = false;
+      btn.textContent = '💾 Salva';
+      return;
+    }
+  }
+
+  btn.textContent = '⏳ Salvataggio...';
+  const ok = await saveToCloudVerified();
+  btn.textContent = '💾 Salva';
+
+  if (ok) {
+    isDirty = false;
+    document.getElementById('dirtyBadge').classList.remove('visible');
+    document.querySelectorAll('.row-dirty,.row-new').forEach(tr=>tr.classList.remove('row-dirty','row-new'));
+    window._myLoadTimestamp = lastServerTimestamp || Date.now();
+    showToast('✓ Salvato sul cloud — visibile a tutti','green');
+  } else {
+    btn.disabled = false;                       // resta "non salvato": si può riprovare
+    showToast('⚠ NON salvato sul cloud: le modifiche sono solo su questo computer','orange');
+    alert(SAVE_FAILED_MSG);
+  }
+}
+
+function markDirty(){
+  isDirty=true;
+  document.getElementById('dirtyBadge').classList.add('visible');
+  document.getElementById('btnSave').disabled=false;
+}
+
+async function confirmReset() {
+  if(mode!=='admin') return;
+  if(!confirm('Ripristinare i dati originali puliti del 2027?\nTutte le modifiche precedenti verranno sostituite con il piano 2027.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state=deepClone(ORIGINAL);
+  syncAllNotesFromMain();
+  MONTHLY.forEach(m => sortMonthlySheet(m));
+  SHEETS.forEach(s=>renderPanel(s));
+  isDirty=false;
+  document.getElementById('dirtyBadge').classList.remove('visible');
+  document.getElementById('btnSave').disabled=true;
+  showTab(currentSheet);
+  showToast('⏳ Ripristino e salvataggio sul cloud...','');
+  const ok = await saveToCloudVerified();
+  if(ok) {
+    window._myLoadTimestamp = lastServerTimestamp || Date.now();
+    showToast('✓ Dati 2027 ripristinati e salvati sul cloud','green');
+  } else {
+    markDirty();
+    showToast('⚠ Dati ripristinati solo su questo computer: il cloud NON ha confermato','orange');
+    alert(SAVE_FAILED_MSG);
+  }
+}
+
+function exportExcel() {
+  const wb = XLSX.utils.book_new();
+
+  const mainRows = state['SI RICOMINCIA'] || [];
+  const wsData = [];
+  wsData.push(['', '', "ATTENZIONE ENTRO IL MERCOLEDI' BISOGNA MANDARE LA PGR PER LA SETTIMANA SUCCESSIVA. COSì DA AVERE EMAIL UNICHE"]);
+  wsData.push([]);
+  wsData.push(['', 'Programmazione interventi anno 2027', '', 'Proposte']);
+  wsData.push([]);
+  wsData.push(['', 'PUNTI VENDITA', 'FORNITORE', '1° intervento', '2° intervento', '3° intervento', '4° intervento', '5° intervento', '6° intervento', 'Note']);
+  for (const row of mainRows) {
+    const [pv, fornitore, m1,m2,m3,m4,m5,m6, note] = row;
+    wsData.push(['', pv, fornitore, m1,m2,m3,m4,m5,m6, note]);   // una riga per locale, come nell'Excel
+  }
+  const wsMain = XLSX.utils.aoa_to_sheet(wsData);
+  wsMain['!cols'] = [
+    {wch:3},{wch:42},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18},{wch:40}
+  ];
+  XLSX.utils.book_append_sheet(wb, wsMain, 'SI RICOMINCIA');
+
+  for (const month of MONTHLY) {
+    sortMonthlySheet(month);
+    const rows = state[month] || [];
+    const msData = [];
+    msData.push([]);
+    msData.push([]);
+    msData.push([]);
+    msData.push([]);
+    msData.push(['', 'Programmazione passaggio spurghi programmati anno 2027']);
+    msData.push([]);
+    msData.push([]);
+    msData.push(['', ...MON_H]);
+    for (const row of rows) {
+      msData.push(['', row[0], row[1], row[2], row[3]]);
+    }
+    const wsM = XLSX.utils.aoa_to_sheet(msData);
+    wsM['!cols'] = [{wch:3},{wch:28},{wch:40},{wch:28},{wch:45}];
+    XLSX.utils.book_append_sheet(wb, wsM, month);
+  }
+
+  const date = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, `spurghi_backup_2027_${date}.xlsx`);
+  showToast('✓ Excel scaricato','green');
+}
+
+async function refreshFromCloud() {
+  if (isDirty && !confirm('Hai modifiche non salvate. Ricaricare dal cloud le perderà. Continuare?')) return;
+  const btn = document.getElementById('btnRefresh');
+  btn.classList.add('spinning');
+  const cloudRaw = await cloudLoad();
+  btn.classList.remove('spinning');
+  if (cloudRaw && !isCurrentData(cloudRaw)) {
+    showToast('⚠ Il cloud contiene dati di una versione precedente: premi 💾 Salva per aggiornarlo', 'orange');
+    return;
+  }
+  const cloudData = cloudRaw;
+  if (cloudData) {
+    state = cloudData;
+    SHEETS.forEach(s=>{ if(!state[s]) state[s]=deepClone(ORIGINAL[s]); });
+    syncAllNotesFromMain();
+    MONTHLY.forEach(m => sortMonthlySheet(m));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    SHEETS.forEach(s=>renderPanel(s));
+    showTab(currentSheet);
+    isDirty = false;
+    document.getElementById('dirtyBadge').classList.add('visible');
+    document.getElementById('btnSave').disabled = true;
+    showToast('✓ Dati aggiornati dal cloud','green');
+  } else {
+    showToast('⚠ Cloud non raggiungibile — dati invariati','orange');
+  }
+}
+
+let _tt=null;
+function showToast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast'+(type?' '+type:'');
+  void t.offsetWidth; t.classList.add('show');
+  clearTimeout(_tt); _tt=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();if(!document.getElementById('btnSave').disabled)saveData();}
+  if(e.key==='Enter'&&document.getElementById('loginOv').style.display!=='none'){e.preventDefault();doLogin();}
+  if(e.key==='Escape')['modalDel','modalSync','modalSyncConfirm'].forEach(closeModal);
+});
+
+init();
+</script>
+</body>
+</html>
